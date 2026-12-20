@@ -3627,6 +3627,19 @@ const GRID = 7;
 const FEVER_TARGET_ORBS = 18;
 const CLEAR_DURATION = 0.20;
 const GRAVITY = 4200; // px/s^2 (参考論理サイズ基準)
+const MAX_RANK = 9;
+// ランクが上がるほど急激に減少スピードが上昇（Rank 9は最大かつ極めて速く減少）
+const RANK_DECAY_RATES = [
+  0.055, // Rank 1
+  0.080, // Rank 2
+  0.115, // Rank 3
+  0.160, // Rank 4
+  0.220, // Rank 5
+  0.300, // Rank 6
+  0.410, // Rank 7
+  0.560, // Rank 8
+  0.840, // Rank 9 (MAX)
+];
 
 const RANK_COLORS = [
   ['#ffd84d', '#e5a400'], // Rank 1: 黄
@@ -3704,9 +3717,11 @@ class DorakeshiEngine {
     this.feverBlend = 0; // 0(normal) .. 1(fever) 滑らかな演出遷移
 
     // ドラポンカプセル
+    this.capsuleShouldSpawn = true;
     this.capsuleSpawnTime = 40;
     this.capsuleSpawned = false;
     this.capsuleCollected = false;
+    this._canvasRect = null;
 
     // 7x7盤面
     this.grid = [];
@@ -3777,6 +3792,7 @@ class DorakeshiEngine {
 
   resize() {
     const rect = this.canvas.getBoundingClientRect();
+    this._canvasRect = rect;
     const w = Math.max(280, Math.round(rect.width || window.innerWidth));
     const h = Math.max(480, Math.round(rect.height || window.innerHeight));
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -3881,9 +3897,10 @@ class DorakeshiEngine {
     this.feverTimeLeft = 0;
     this.feverDuration = this.myMonster.skill.duration || 13;
     this.feverBlend = 0;
+    this.capsuleShouldSpawn = Math.random() < 0.5;
     this.capsuleSpawned = false;
     this.capsuleCollected = false;
-    this.capsuleSpawnTime = 36 + Math.random() * 10;
+    this.capsuleSpawnTime = 14 + Math.random() * 38;
 
     this.chain = [];
     this.activePointerId = null;
@@ -4009,6 +4026,9 @@ class DorakeshiEngine {
       bombsUsed: this.bombsUsed,
       feverCount: this.feverCount,
       capsuleCollected: this.capsuleCollected,
+      capsuleShouldSpawn: this.capsuleShouldSpawn,
+      maxRankCap: MAX_RANK,
+      rankDecayRate: RANK_DECAY_RATES[Math.min(this.rank - 1, RANK_DECAY_RATES.length - 1)],
       counts,
       bombs,
       chainLen: this.chain.length,
@@ -4021,7 +4041,7 @@ class DorakeshiEngine {
 
   // ===== ポインター/タッチ入力（超低遅延） =====
   _toCanvasPos(e) {
-    const rect = this.canvas.getBoundingClientRect();
+    const rect = this._canvasRect || this.canvas.getBoundingClientRect();
     return {
       x: e.clientX - rect.left,
       y: e.clientY - rect.top,
@@ -4039,6 +4059,7 @@ class DorakeshiEngine {
     e.preventDefault();
     sound.unlock();
 
+    this._canvasRect = this.canvas.getBoundingClientRect();
     const pos = this._toCanvasPos(e);
 
     // ポーズボタン判定
@@ -4059,7 +4080,13 @@ class DorakeshiEngine {
     const hit = this._hitCellStrict(pos.x, pos.y);
     if (!hit) return;
     const cell = this.grid[hit.r]?.[hit.c];
-    if (!cell || cell.state !== 'idle' || cell.isCapsule) return;
+    if (!cell || cell.state !== 'idle') return;
+
+    // 金色カプセル（ドラポンカプセル）はタップでも即回収
+    if (cell.isCapsule) {
+      this._triggerCapsuleCollect(hit.r, hit.c);
+      return;
+    }
 
     // ボム即時タップ爆発（離すのを待たない0ms反応！）
     if (cell.bombType) {
@@ -4087,9 +4114,9 @@ class DorakeshiEngine {
 
     for (const ev of events) {
       const cur = this._toCanvasPos(ev);
-      // 高速スワイプでもセルを取りこぼさないようセグメント補間
+      // 高速スワイプでもセルを取りこぼさないよう高密度セグメント補間
       const dist = Math.hypot(cur.x - lastPos.x, cur.y - lastPos.y);
-      const stepPx = Math.max(8, this.cellSize * 0.25);
+      const stepPx = Math.max(4, this.cellSize * 0.14);
       const steps = Math.max(1, Math.ceil(dist / stepPx));
       for (let i = 1; i <= steps; i++) {
         const ix = lastPos.x + ((cur.x - lastPos.x) * i) / steps;
@@ -4108,12 +4135,12 @@ class DorakeshiEngine {
     const headCell = this.grid[head.r]?.[head.c];
     if (!headCell || headCell.state !== 'idle') return;
 
-    // 1つ前に戻る（バックトラック）判定
+    // 1つ前に戻る（バックトラック）判定（前方判定を広げても誤戻りしないようタイトに設定）
     if (this.chain.length >= 2) {
       const prev = this.chain[this.chain.length - 2];
       const px = this._colToX(prev.c);
       const py = this._rowToY(prev.r);
-      if (Math.hypot(x - px, y - py) <= this.cellSize * 0.42) {
+      if (Math.hypot(x - px, y - py) <= this.cellSize * 0.34) {
         this.chain.pop();
         this.lastBombTier = this._calcBombTier(this.chain.length);
         sound.playBacktrack();
@@ -4121,8 +4148,16 @@ class DorakeshiEngine {
       }
     }
 
-    // 周囲8マスの候補を距離順にチェック（斜め移動も引っかかりにくい半径0.44）
-    const radius = this.cellSize * 0.44;
+    const isEligible = (nr, nc) => {
+      if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) return false;
+      const cell = this.grid[nr]?.[nc];
+      if (!cell || cell.state !== 'idle' || cell.isCapsule || cell.bombType) return false;
+      if (cell.id !== headCell.id) return false;
+      return !this.chain.some((p) => p.r === nr && p.c === nc);
+    };
+
+    // 周囲8マスの候補を距離順にチェック（大きめの判定半径0.64でなぞり抜けを防止）
+    const radius = this.cellSize * 0.64;
     let best = null;
     let bestDist = radius;
 
@@ -4131,11 +4166,7 @@ class DorakeshiEngine {
         if (dr === 0 && dc === 0) continue;
         const nr = head.r + dr;
         const nc = head.c + dc;
-        if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
-        const cell = this.grid[nr]?.[nc];
-        if (!cell || cell.state !== 'idle' || cell.isCapsule || cell.bombType) continue;
-        if (cell.id !== headCell.id) continue;
-        if (this.chain.some((p) => p.r === nr && p.c === nc)) continue;
+        if (!isEligible(nr, nc)) continue;
 
         const cx = this._colToX(nc);
         const cy = this._rowToY(nr);
@@ -4153,6 +4184,63 @@ class DorakeshiEngine {
       const hitNewTier = tier > this.lastBombTier ? tier : 0;
       this.lastBombTier = tier;
       sound.playStep(this.chain.length, hitNewTier);
+      return;
+    }
+
+    // 2マス飛びブリッジ補完：高速のカーブ/L字スワイプで角の同種ドラけしを自動接続
+    const targetRadius = this.cellSize * 0.58;
+    let bestTarget = null;
+    let bestTargetDist = targetRadius;
+    for (let dr = -2; dr <= 2; dr++) {
+      for (let dc = -2; dc <= 2; dc++) {
+        if (Math.max(Math.abs(dr), Math.abs(dc)) !== 2) continue;
+        const tr = head.r + dr;
+        const tc = head.c + dc;
+        if (!isEligible(tr, tc)) continue;
+        const tx = this._colToX(tc);
+        const ty = this._rowToY(tr);
+        const d = Math.hypot(x - tx, y - ty);
+        if (d < bestTargetDist) {
+          bestTargetDist = d;
+          bestTarget = { r: tr, c: tc };
+        }
+      }
+    }
+
+    if (bestTarget) {
+      const midX = (this._colToX(head.c) + this._colToX(bestTarget.c)) * 0.5;
+      const midY = (this._rowToY(head.r) + this._rowToY(bestTarget.r)) * 0.5;
+      let bestBridge = null;
+      let bestBridgeScore = Infinity;
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const br = head.r + dr;
+          const bc = head.c + dc;
+          if (!isEligible(br, bc)) continue;
+          if (Math.max(Math.abs(br - bestTarget.r), Math.abs(bc - bestTarget.c)) > 1) continue;
+          const bx = this._colToX(bc);
+          const by = this._rowToY(br);
+          const score = Math.hypot(x - bx, y - by) + Math.hypot(midX - bx, midY - by);
+          if (score < bestBridgeScore) {
+            bestBridgeScore = score;
+            bestBridge = { r: br, c: bc };
+          }
+        }
+      }
+      if (bestBridge) {
+        this.chain.push(bestBridge);
+        let tier = this._calcBombTier(this.chain.length);
+        let hitNewTier = tier > this.lastBombTier ? tier : 0;
+        this.lastBombTier = tier;
+        sound.playStep(this.chain.length, hitNewTier);
+
+        this.chain.push(bestTarget);
+        tier = this._calcBombTier(this.chain.length);
+        hitNewTier = tier > this.lastBombTier ? tier : 0;
+        this.lastBombTier = tier;
+        sound.playStep(this.chain.length, hitNewTier);
+      }
     }
   }
 
@@ -4268,12 +4356,10 @@ class DorakeshiEngine {
       tier = 3;
       label = 'かいしんのいちげき!!';
       labelColor = '#ffdf38';
-      this.shake = Math.max(this.shake, 9);
     } else if (count >= 8) {
       tier = 2;
       label = 'すごい!!';
       labelColor = '#ff723a';
-      this.shake = Math.max(this.shake, 5.5);
     } else if (count >= 6) {
       tier = 1;
       label = 'いいね!';
@@ -4461,11 +4547,19 @@ class DorakeshiEngine {
       ? (this.myMonster.skill.value || 1.35)
       : 1.0;
     const gain = (amount * 0.046 + (amount >= 6 ? 0.06 : 0)) * boost;
+    if (this.rank >= MAX_RANK) {
+      this.rankGauge = Math.min(0.95, this.rankGauge + gain * 0.65);
+      return;
+    }
     this.rankGauge += gain;
-    while (this.rankGauge >= 1.0) {
+    while (this.rank < MAX_RANK && this.rankGauge >= 1.0) {
       this.rank++;
       if (this.rank > this.maxRank) this.maxRank = this.rank;
-      this.rankGauge = Math.min(0.45, 0.22 + (this.rankGauge - 1.0));
+      if (this.rank === MAX_RANK) {
+        this.rankGauge = Math.min(0.45, Math.max(0.22, this.rankGauge - 1.0));
+      } else {
+        this.rankGauge = Math.min(0.45, 0.22 + (this.rankGauge - 1.0));
+      }
       this.popups.push({
         x: this.boardX + this.boardSize / 2,
         y: this.boardY + 18,
@@ -4727,8 +4821,8 @@ class DorakeshiEngine {
       }
     }
 
-    // ランクゲージ自然減少
-    const decayBase = 0.058 + (this.rank - 1) * 0.013;
+    // ランクゲージ自然減少（ランクが上がるほど急激に速く減る）
+    const decayBase = RANK_DECAY_RATES[Math.min(this.rank - 1, RANK_DECAY_RATES.length - 1)];
     const decayMult = this.isFever && this.myMonster.skill.type === 'slow_decay'
       ? (this.myMonster.skill.value || 0.35)
       : 1.0;
@@ -4742,8 +4836,8 @@ class DorakeshiEngine {
       }
     }
 
-    // ドラポンカプセル出現
-    if (!this.capsuleSpawned && this.timeLeft <= this.capsuleSpawnTime) {
+    // ドラポンカプセル出現（確率で出たり出なかったり）
+    if (this.capsuleShouldSpawn && !this.capsuleSpawned && this.timeLeft <= this.capsuleSpawnTime) {
       const col = 1 + Math.floor(Math.random() * (GRID - 2));
       const cell = this.grid[0]?.[col];
       if (cell && !cell.bombType && cell.state === 'idle') {
