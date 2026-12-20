@@ -1,0 +1,5934 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#8a1438">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ドラけし">
+  <title>なぞり ドラけし！</title>
+  <style>
+:root {
+  --bg-crimson: #b51842;
+  --bg-crimson-dark: #6b0924;
+  --gold-light: #ffe996;
+  --gold-mid: #d99f2c;
+  --gold-dark: #6e4200;
+  --panel-dark: #280a16;
+  --text-main: #ffffff;
+  --text-sub: #ffdce6;
+  --cyan: #5ce1ff;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1a0b16;
+  color: var(--text-main);
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  overscroll-behavior: none;
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 80, 128, 0.22) 0 24px,
+      transparent 24px 48px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 80, 128, 0.22) 0 24px,
+      transparent 24px 48px
+    ),
+    linear-gradient(180deg, #b81945 0%, #8f1035 100%);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.65);
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom) 12px;
+}
+
+.screen.is-active {
+  display: flex;
+}
+
+/* ===== 共通リボンヘッダー ===== */
+.lobby-header,
+.zukan-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 12px 0 8px;
+}
+
+.ribbon-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4b2b10 0%, #2b1506 100%);
+  border: 2.5px solid var(--gold-mid);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 175, 0.45);
+  color: var(--gold-light);
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+
+.ribbon-title.compact {
+  font-size: 16px;
+  padding: 6px 20px;
+}
+
+.ribbon-flourish {
+  color: #ffe26a;
+  font-size: 13px;
+}
+
+.icon-btn {
+  position: absolute;
+  right: 2px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid var(--gold-mid);
+  background: linear-gradient(180deg, #3c1824 0%, #1d0912 100%);
+  color: #fff;
+  font-size: 17px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* ===== ロビーカード ===== */
+.screen-lobby {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lobby-card {
+  flex: 0 1 auto;
+  margin: auto 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  padding: 16px 12px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(168, 22, 66, 0.94) 0%, rgba(112, 12, 44, 0.96) 100%);
+  border: 3px solid var(--gold-mid);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 236, 170, 0.4);
+}
+
+.section-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.banner-badge {
+  display: inline-block;
+  padding: 2px 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #7d0c2d 0%, #4d051a 100%);
+  border: 1.5px solid rgba(255, 224, 130, 0.65);
+  color: #ffe89e;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.my-monster-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.my-monster-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.monster-slot {
+  position: relative;
+  width: 86px;
+  height: 92px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.monster-slot img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  margin-top: -4px;
+  pointer-events: none;
+}
+
+.frame-r5 {
+  background: linear-gradient(135deg, #d7b2ff 0%, #7be8ff 35%, #ffe97d 68%, #ff9be5 100%);
+  border: 3px solid #fff0a8;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 0 0 2px #7b3be0;
+}
+
+.frame-r4 {
+  background: linear-gradient(180deg, #fff09e 0%, #e09c22 65%, #a8640b 100%);
+  border: 3px solid #fff2b0;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 0 0 2px #7d4500;
+}
+
+.frame-r3 {
+  background: linear-gradient(180deg, #f4f7fc 0%, #bcc6d6 65%, #8490a3 100%);
+  border: 3px solid #e6ecf5;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45), inset 0 0 0 2px #525d6e;
+}
+
+.rarity-tag {
+  position: absolute;
+  top: -7px;
+  left: -6px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #2b1600;
+  border: 1.5px solid #ffd859;
+  color: #ffe266;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.recommend-pill {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff3e9e, #ff7e3a);
+  color: #fff;
+  font-size: 8.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  border: 1px solid #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.lv-tag {
+  position: absolute;
+  bottom: 16px;
+  left: 4px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 1px 3px #000, 1px 0 2px #000, -1px 0 2px #000;
+}
+
+.name-tag {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  right: 2px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px #000, 1px 0 2px #000, -1px 0 2px #000;
+}
+
+.my-monster-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bonus-box,
+.skill-box {
+  background: rgba(24, 6, 14, 0.86);
+  border: 1.5px solid rgba(255, 214, 102, 0.45);
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+
+.bonus-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #f4dce3;
+  font-weight: 700;
+}
+
+.cyan-val {
+  color: var(--cyan);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.lv-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.lv-slider-row input[type="range"] {
+  flex: 1;
+  accent-color: #ffd046;
+  height: 18px;
+}
+
+.mini-step-btn {
+  width: 24px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid var(--gold-mid);
+  background: #4d192b;
+  color: #ffe89e;
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.skill-label {
+  font-size: 10.5px;
+  color: #ffd978;
+  font-weight: 800;
+  border-bottom: 1px dashed rgba(255, 217, 120, 0.35);
+  padding-bottom: 3px;
+  margin-bottom: 4px;
+}
+
+.skill-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* 盤面選出ルールバッジ */
+.pool-rule-box {
+  border-radius: 10px;
+  padding: 7px 10px;
+  text-align: center;
+  border: 1.5px solid rgba(255, 214, 102, 0.55);
+  background: rgba(30, 8, 22, 0.72);
+}
+
+.pool-rule-box.is-orc {
+  border-color: #ffb84d;
+  background: linear-gradient(90deg, rgba(130, 62, 8, 0.78), rgba(82, 34, 6, 0.82));
+}
+
+.pool-rule-title {
+  font-size: 10px;
+  color: #ffe699;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.pool-rule-desc {
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+/* どうぐ選択 */
+.items-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.item-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  border: 2.5px solid #c9a75c;
+  background: linear-gradient(180deg, #4f2c39 0%, #2d141e 100%);
+  color: #d9c5cd;
+  cursor: pointer;
+  transition: transform 0.08s ease, filter 0.08s ease;
+}
+
+.item-card.is-on {
+  background: linear-gradient(180deg, #fff5d6 0%, #ffd57a 100%);
+  border-color: #fff2a8;
+  color: #4f1d00;
+  box-shadow: 0 0 12px rgba(255, 214, 92, 0.55);
+}
+
+.item-card:active {
+  transform: scale(0.95);
+}
+
+.item-icon {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.item-name {
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.item-effect {
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.9;
+}
+
+/* ===== ロビー下部ボタン ===== */
+.lobby-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 0 10px;
+}
+
+.best-score-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(20, 6, 14, 0.72);
+  border: 1.5px solid rgba(255, 214, 102, 0.5);
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffe399;
+}
+
+.best-score-bar strong {
+  font-size: 16px;
+  color: #ffffff;
+}
+
+.play-btn {
+  width: 100%;
+  padding: 13px 16px;
+  border-radius: 16px;
+  border: 3px solid #ffe996;
+  background: linear-gradient(180deg, #ff70b8 0%, #df1d6e 60%, #a30b4a 100%);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 5px 0 #5c062a, 0 8px 18px rgba(0, 0, 0, 0.45);
+  transition: transform 0.08s ease;
+}
+
+.play-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #5c062a, 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.play-btn.small {
+  padding: 10px 14px;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.play-btn-text {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.play-btn-sub {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffe8f2;
+  margin-top: 1px;
+}
+
+.gold-sub-btn {
+  width: 82px;
+  padding: 5px 0;
+  border-radius: 8px;
+  border: 2px solid #9e7e46;
+  background: linear-gradient(180deg, #fffdf0 0%, #ebd9a4 100%);
+  color: #422600;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #5c3d12;
+}
+
+.gold-sub-btn:active {
+  transform: translateY(1px);
+}
+
+/* ===== ドラけしずかん画面 ===== */
+.screen-zukan {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 224, 150, 0.07) 0 1px,
+      transparent 1px 28px
+    ),
+    linear-gradient(180deg, #f2d594 0%, #c9994a 100%);
+  color: #361e04;
+  gap: 8px;
+}
+
+.zukan-preview {
+  display: flex;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #a67a32 0%, #734c18 100%);
+  border: 2px solid #ffe8a6;
+}
+
+.zukan-preview .monster-slot {
+  width: 76px;
+  height: 82px;
+  flex-shrink: 0;
+}
+
+.zukan-preview .monster-slot img {
+  width: 58px;
+  height: 58px;
+}
+
+.zukan-preview-info {
+  flex: 1;
+  min-width: 0;
+  background: rgba(24, 12, 6, 0.85);
+  border-radius: 10px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.zukan-rule-pill {
+  margin-top: auto;
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffe680;
+}
+
+.zukan-grid-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 14px;
+  background: rgba(255, 244, 212, 0.72);
+  border: 2px solid #9e6f28;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.zukan-grid {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 8px;
+  padding: 14px 10px 44px;
+  align-content: start;
+}
+
+.zukan-grid .monster-slot {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 0.92;
+}
+
+.zukan-grid .monster-slot img {
+  width: 78%;
+  height: 78%;
+}
+
+.zukan-grid .monster-slot.is-selected {
+  outline: 3.5px solid #2ee6ff;
+  outline-offset: 2px;
+  transform: scale(1.04);
+  z-index: 2;
+}
+
+.zukan-count-pill {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+  z-index: 5;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(20, 14, 10, 0.9);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.zukan-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0 10px;
+}
+
+.circle-back-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 3px solid #ffe494;
+  background: linear-gradient(180deg, #6e4f16 0%, #3d2806 100%);
+  color: #ffe896;
+  font-size: 22px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.blue-confirm-btn {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 3px solid #9ae0ff;
+  background: linear-gradient(180deg, #329be8 0%, #155da3 100%);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #0a2d57;
+}
+
+.blue-confirm-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #0a2d57;
+}
+
+.blue-confirm-btn.full,
+.gray-btn.full {
+  width: 100%;
+}
+
+.sort-btn {
+  padding: 10px 10px;
+  border-radius: 10px;
+  border: 2px solid #8c6a32;
+  background: linear-gradient(180deg, #fffdf0 0%, #e8d8ad 100%);
+  color: #3d2305;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* ===== ゲーム画面 ===== */
+.screen-game {
+  padding: 0;
+  background: #151228;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ===== モーダル（ポーズ） ===== */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 4, 18, 0.72);
+  display: grid;
+  place-items: center;
+  z-index: 20;
+  padding: 24px;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 300px;
+  border-radius: 18px;
+  padding: 20px 18px;
+  background: linear-gradient(180deg, #4b1530 0%, #240818 100%);
+  border: 3px solid var(--gold-mid);
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+.modal-box h2 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  color: var(--gold-light);
+}
+
+.modal-actions-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gray-btn {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 3px solid #d5dbe6;
+  background: linear-gradient(180deg, #f0f2f7 0%, #b5bece 100%);
+  color: #202836;
+  font-size: 17px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #5b6475;
+}
+
+.gray-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #5b6475;
+}
+
+/* ===== リザルト画面 ===== */
+.screen-result {
+  background: radial-gradient(circle at 50% 25%, #3d2c12 0%, #141008 75%);
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.result-title {
+  text-align: center;
+  padding-top: 12px;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #ffe36e;
+  text-shadow: 0 3px 0 #703900, 0 6px 18px rgba(255, 200, 50, 0.45);
+}
+
+.result-card {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-radius: 18px;
+  padding: 14px 12px;
+  background: rgba(18, 12, 8, 0.88);
+  border: 2.5px solid var(--gold-mid);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.result-score-label {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffe8a6;
+}
+
+.result-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.result-my-icon {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.result-score-num {
+  font-size: 40px;
+  font-weight: 900;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 10px rgba(255, 210, 80, 0.45);
+}
+
+.new-record-badge {
+  align-self: center;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff4788, #ffaa2b);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  border: 1.5px solid #fff2a8;
+}
+
+.result-bonuses {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.result-bonus-col {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 224, 130, 0.35);
+  border-radius: 8px;
+  padding: 6px 4px;
+  text-align: center;
+}
+
+.result-bonus-col span {
+  display: block;
+  font-size: 9.5px;
+  color: #e6d5b8;
+  font-weight: 700;
+}
+
+.result-bonus-col strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--cyan);
+  font-weight: 900;
+}
+
+.result-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.stat-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12.5px;
+}
+
+.stat-line span {
+  color: #e8dcc8;
+  font-weight: 700;
+}
+
+.stat-line strong {
+  color: #ffffff;
+  font-weight: 900;
+}
+
+.result-pool-wrap {
+  margin-top: auto;
+  text-align: center;
+}
+
+.result-pool-label {
+  font-size: 11px;
+  color: #ffe299;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.result-pool-icons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.result-pool-icons img {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 224, 130, 0.45);
+  padding: 2px;
+}
+
+.result-footer {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0 12px;
+}
+
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ===== ロビー画面 ===== -->
+    <section id="screen-lobby" class="screen screen-lobby is-active" aria-label="ロビー画面">
+      <div class="lobby-header">
+        <div class="ribbon-title">
+          <span class="ribbon-flourish">✦</span>
+          <span>なぞり ドラけし！</span>
+          <span class="ribbon-flourish">✦</span>
+        </div>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="サウンド切替">🔊</button>
+      </div>
+
+      <div class="lobby-card">
+        <div class="section-banner">
+          <span class="banner-badge">マイドラけし選択</span>
+        </div>
+
+        <div class="my-monster-row">
+          <div class="my-monster-preview">
+            <div id="lobby-my-frame" class="monster-slot frame-r4">
+              <span id="lobby-my-rarity" class="rarity-tag">★4</span>
+              <span id="lobby-my-recommend" class="recommend-pill">今のオススメ!</span>
+              <img id="lobby-my-img" alt="マイドラけし" />
+              <span id="lobby-my-lv" class="lv-tag">Lv98</span>
+              <span id="lobby-my-name" class="name-tag">オーク</span>
+            </div>
+            <button id="btn-open-zukan" class="gold-sub-btn" type="button">変更</button>
+          </div>
+
+          <div class="my-monster-info">
+            <div class="bonus-box">
+              <div class="bonus-row">
+                <span>レベルボーナス</span>
+                <strong id="lobby-bonus-pct" class="cyan-val">スコア +53.45%</strong>
+              </div>
+              <div class="lv-slider-row">
+                <button id="btn-lv-minus" class="mini-step-btn" type="button" aria-label="レベルを下げる">−</button>
+                <input id="input-lv-slider" type="range" min="1" max="99" value="98" aria-label="レベル調整">
+                <button id="btn-lv-plus" class="mini-step-btn" type="button" aria-label="レベルを上げる">＋</button>
+              </div>
+            </div>
+
+            <div class="skill-box">
+              <div class="skill-label">フィーバースキル</div>
+              <p id="lobby-skill-text" class="skill-desc">
+                7こなぞって消すとねこそぎけしボムが生成される（13秒間）
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 盤面選出ルール案内 -->
+        <div id="lobby-pool-badge" class="pool-rule-box is-orc">
+          <div class="pool-rule-title">盤面に出現する5体</div>
+          <div id="lobby-pool-desc" class="pool-rule-desc">
+            オーク ＋ 専用18種からランダム4体
+          </div>
+        </div>
+
+        <!-- どうぐ選択 -->
+        <div class="items-section">
+          <div class="section-banner small">
+            <span class="banner-badge">どうぐ選択（タップで切替）</span>
+          </div>
+          <div class="items-grid">
+            <button id="item-time" class="item-card" type="button" aria-pressed="false">
+              <span class="item-icon">⏳</span>
+              <span class="item-name">ときフエール</span>
+              <span class="item-effect">+5秒</span>
+            </button>
+            <button id="item-wing" class="item-card" type="button" aria-pressed="false">
+              <span class="item-icon">🪽</span>
+              <span class="item-name">スコアのつばさ</span>
+              <span class="item-effect">スコア+10%</span>
+            </button>
+            <button id="item-rec" class="item-card is-on" type="button" aria-pressed="true">
+              <span class="item-icon">✨</span>
+              <span class="item-name">オススメ</span>
+              <span class="item-effect">スコア+5%</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lobby-footer">
+        <div class="best-score-bar">
+          <span>歴代ハイスコア</span>
+          <strong id="lobby-highscore">0</strong>
+        </div>
+        <button id="btn-start" class="play-btn" type="button">
+          <span class="play-btn-text">なぞる</span>
+          <span class="play-btn-sub">60秒タイムアタック</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== ドラけしずかんモーダル ===== -->
+    <section id="screen-zukan" class="screen screen-zukan" aria-label="ドラけしずかん">
+      <div class="zukan-header">
+        <div class="ribbon-title compact">
+          <span class="ribbon-flourish">✦</span>
+          <span>ドラけしずかん</span>
+          <span class="ribbon-flourish">✦</span>
+        </div>
+      </div>
+
+      <div class="zukan-preview">
+        <div id="zukan-preview-frame" class="monster-slot frame-r4">
+          <span id="zukan-preview-rarity" class="rarity-tag">★4</span>
+          <img id="zukan-preview-img" alt="選択中" />
+          <span id="zukan-preview-lv" class="lv-tag">Lv98</span>
+          <span id="zukan-preview-name" class="name-tag">オーク</span>
+        </div>
+        <div class="zukan-preview-info">
+          <div class="bonus-row">
+            <span>レベルボーナス</span>
+            <strong id="zukan-preview-bonus" class="cyan-val">スコア +53.45%</strong>
+          </div>
+          <div class="skill-label">フィーバースキル</div>
+          <p id="zukan-preview-skill" class="skill-desc"></p>
+          <div id="zukan-preview-rule" class="zukan-rule-pill"></div>
+        </div>
+      </div>
+
+      <div class="zukan-grid-wrap">
+        <div id="zukan-grid" class="zukan-grid"></div>
+        <div class="zukan-count-pill">ずかん登録数 <span id="zukan-count">38 / 38</span></div>
+      </div>
+
+      <div class="zukan-footer">
+        <button id="btn-zukan-back" class="circle-back-btn" type="button" aria-label="戻る">↩</button>
+        <button id="btn-zukan-confirm" class="blue-confirm-btn" type="button">決定</button>
+        <button id="btn-zukan-sort" class="sort-btn" type="button">レアリティ ↓</button>
+      </div>
+    </section>
+
+    <!-- ===== ゲーム画面（全画面Canvas） ===== -->
+    <section id="screen-game" class="screen screen-game" aria-label="ゲーム画面">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- ポーズオーバーレイ -->
+      <div id="overlay-pause" class="modal-backdrop" hidden>
+        <div class="modal-box">
+          <h2>いちじていし</h2>
+          <div class="modal-actions-col">
+            <button id="btn-resume" class="play-btn small" type="button">再開する</button>
+            <button id="btn-pause-retry" class="blue-confirm-btn full" type="button">やり直す</button>
+            <button id="btn-pause-quit" class="gray-btn full" type="button">やめる</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== リザルト画面 ===== -->
+    <section id="screen-result" class="screen screen-result" aria-label="リザルト画面">
+      <div class="result-title">リザルト</div>
+
+      <div class="result-card">
+        <div class="result-score-label">スコア</div>
+        <div class="result-score-row">
+          <img id="result-my-img" class="result-my-icon" alt="マイドラけし" />
+          <div id="result-score-value" class="result-score-num">0</div>
+        </div>
+
+        <div id="result-new-record" class="new-record-badge" hidden>NEW RECORD!</div>
+
+        <div class="result-bonuses">
+          <div class="result-bonus-col">
+            <span>どうぐボーナス</span>
+            <strong id="result-bonus-item">-</strong>
+          </div>
+          <div class="result-bonus-col">
+            <span>レベルボーナス</span>
+            <strong id="result-bonus-lv">0%</strong>
+          </div>
+          <div class="result-bonus-col">
+            <span>オススメボーナス</span>
+            <strong id="result-bonus-rec">-</strong>
+          </div>
+        </div>
+
+        <div class="result-stats">
+          <div class="stat-line">
+            <span>歴代ハイスコア</span>
+            <strong id="result-highscore">0</strong>
+          </div>
+          <div class="stat-line">
+            <span>消去したドラけし</span>
+            <strong id="result-cleared">0こ</strong>
+          </div>
+          <div class="stat-line">
+            <span>最大なぞり / 到達Rank</span>
+            <strong id="result-chain-rank">0こ / Rank 1</strong>
+          </div>
+          <div class="stat-line">
+            <span>フィーバー / ボム</span>
+            <strong id="result-fever-bomb">0回 / 0回</strong>
+          </div>
+          <div class="stat-line">
+            <span>ドラポンカプセル</span>
+            <strong id="result-capsule">未獲得</strong>
+          </div>
+        </div>
+
+        <div class="result-pool-wrap">
+          <div class="result-pool-label">今回の盤面5体</div>
+          <div id="result-pool-icons" class="result-pool-icons"></div>
+        </div>
+      </div>
+
+      <div class="result-footer">
+        <button id="btn-result-quit" class="gray-btn" type="button">やめる</button>
+        <button id="btn-result-retry" class="blue-confirm-btn" type="button">もう一度</button>
+      </div>
+    </section>
+  </div>
+
+    <script>
+(function () {
+'use strict';
+
+// ===== js/monsters.js =====
+// ドラけしずかん 全38体データ & 盤面選出ロジック
+
+const MONSTERS = [
+  // ===== ★5 (7体) =====
+  {
+    id: 'ryuuou',
+    name: 'りゅうおう',
+    rarity: 5,
+    defaultLv: 23,
+    colorGroup: 'dark',
+    baseColor: '#363a4f',
+    accentColor: '#ffd43b',
+    skill: {
+      type: 'score_all',
+      value: 0.15,
+      duration: 10,
+      text: '消したときの獲得スコア+15%（10秒間）',
+    },
+  },
+  {
+    id: 'dhoulmagus',
+    name: 'ドルマゲス',
+    rarity: 5,
+    defaultLv: 22,
+    isRecommend: true,
+    colorGroup: 'white',
+    baseColor: '#d2d8e2',
+    accentColor: '#e82525',
+    skill: {
+      type: 'slow_decay',
+      value: 0.25,
+      duration: 8,
+      text: 'スコアゲージの減少スピードがかなり遅くなる（8秒間）',
+    },
+  },
+  {
+    id: 'killer_machine',
+    name: 'キラーマシン',
+    rarity: 5,
+    defaultLv: 20,
+    colorGroup: 'blue',
+    baseColor: '#19a7e8',
+    accentColor: '#ff3333',
+    skill: {
+      type: 'score_chain',
+      minChain: 6,
+      value: 0.20,
+      duration: 12,
+      text: '6こ以上なぞって消したときの獲得スコア+20%（12秒間）',
+    },
+  },
+  {
+    id: 'ankle_horn',
+    name: 'アンクルホーン',
+    rarity: 5,
+    defaultLv: 26,
+    colorGroup: 'blue',
+    baseColor: '#eb3838',
+    accentColor: '#3b82f6',
+    skill: {
+      type: 'score_all',
+      value: 0.12,
+      duration: 13,
+      text: '消したときの獲得スコア+12%（13秒間）',
+    },
+  },
+  {
+    id: 'hell_condor',
+    name: 'ヘルコンドル',
+    rarity: 5,
+    defaultLv: 14,
+    colorGroup: 'white',
+    baseColor: '#f6f6fa',
+    accentColor: '#ffd628',
+    skill: {
+      type: 'bomb_diag',
+      value: 0,
+      duration: 15,
+      text: 'ドカンとけしボムが斜め方向に一列消せるボムになる（15秒間）',
+    },
+  },
+  {
+    id: 'king_slime',
+    name: 'キングスライム',
+    rarity: 5,
+    defaultLv: 20,
+    colorGroup: 'blue',
+    baseColor: '#1862e8',
+    accentColor: '#ffd838',
+    skill: {
+      type: 'bomb_wide',
+      value: 0,
+      duration: 13,
+      text: 'ドカンとけしボムの爆発範囲が広くなる（13秒間）',
+    },
+  },
+  {
+    id: 'golem',
+    name: 'ゴーレム',
+    rarity: 5,
+    defaultLv: 23,
+    colorGroup: 'brown',
+    baseColor: '#b57b4a',
+    accentColor: '#ffe066',
+    skill: {
+      type: 'score_chain',
+      minChain: 10,
+      value: 0.30,
+      duration: 13,
+      text: '10こ以上なぞって消したときの獲得スコア+30%（13秒間）',
+    },
+  },
+
+  // ===== ★4 (13体) =====
+  {
+    id: 'dragon',
+    name: 'ドラゴン',
+    rarity: 4,
+    defaultLv: 99,
+    colorGroup: 'green',
+    baseColor: '#5eb830',
+    accentColor: '#f0b849',
+    skill: {
+      type: 'bomb_fan',
+      value: 0,
+      duration: 9,
+      text: 'ドカンとけしボムが上方向に放射状に消せるボムになる（9秒間）',
+    },
+  },
+  {
+    id: 'akuma_kishi',
+    name: 'あくまのきし',
+    rarity: 4,
+    defaultLv: 88,
+    colorGroup: 'white',
+    baseColor: '#96a3b5',
+    accentColor: '#2e7aff',
+    skill: {
+      type: 'score_my',
+      value: 0.12,
+      duration: 12,
+      text: 'マイドラけしを消したときの獲得スコア+12%（12秒間）',
+    },
+  },
+  {
+    id: 'nageki_bourei',
+    name: 'なげきの亡霊',
+    rarity: 4,
+    defaultLv: 94,
+    colorGroup: 'brown',
+    baseColor: '#c49652',
+    accentColor: '#8d2b6f',
+    skill: {
+      type: 'score_bomb',
+      value: 0.15,
+      duration: 11,
+      text: 'ボムで消したときの獲得スコア+15%（11秒間）',
+    },
+  },
+  {
+    id: 'oogarasu',
+    name: 'おおがらす',
+    rarity: 4,
+    defaultLv: 98,
+    colorGroup: 'blue',
+    baseColor: '#2a4cc2',
+    accentColor: '#ffd82b',
+    skill: {
+      type: 'score_chain',
+      minChain: 6,
+      value: 0.10,
+      duration: 12,
+      text: '6こ以上なぞって消したときの獲得スコア+10%（12秒間）',
+    },
+  },
+  {
+    id: 'shadow',
+    name: 'シャドー',
+    rarity: 4,
+    defaultLv: 90,
+    colorGroup: 'dark',
+    baseColor: '#262336',
+    accentColor: '#f6ff38',
+    skill: {
+      type: 'score_other',
+      value: 0.08,
+      duration: 12,
+      text: 'マイドラけし以外を消したときの獲得スコア+8%（12秒間）',
+    },
+  },
+  {
+    id: 'kandata',
+    name: 'カンダタ',
+    rarity: 4,
+    defaultLv: 82,
+    colorGroup: 'green',
+    baseColor: '#1ca63a',
+    accentColor: '#ffffff',
+    skill: {
+      type: 'score_chain',
+      minChain: 8,
+      value: 0.15,
+      duration: 12,
+      text: '8こ以上なぞって消したときの獲得スコア+15%（12秒間）',
+    },
+  },
+  {
+    id: 'baby_panther',
+    name: 'ベビーパンサー',
+    rarity: 4,
+    defaultLv: 89,
+    colorGroup: 'yellow',
+    baseColor: '#f5b832',
+    accentColor: '#e84141',
+    skill: {
+      type: 'rank_boost',
+      value: 1.35,
+      duration: 11,
+      text: 'スコアゲージの上昇量がアップ（11秒間）',
+    },
+  },
+  {
+    id: 'odoru_houseki',
+    name: 'おどるほうせき',
+    rarity: 4,
+    defaultLv: 99,
+    colorGroup: 'yellow',
+    baseColor: '#f4e0b8',
+    accentColor: '#36c278',
+    skill: {
+      type: 'score_all',
+      value: 0.08,
+      duration: 12,
+      text: '消したときの獲得スコア+8%（12秒間）',
+    },
+  },
+  {
+    id: 'slime_knight',
+    name: 'スライムナイト',
+    rarity: 4,
+    defaultLv: 77,
+    colorGroup: 'white',
+    baseColor: '#d0d7e3',
+    accentColor: '#2563eb',
+    skill: {
+      type: 'score_bomb',
+      value: 0.12,
+      duration: 12,
+      text: 'ボムで消したときの獲得スコア+12%（12秒間）',
+    },
+  },
+  {
+    id: 'orc',
+    name: 'オーク',
+    rarity: 4,
+    defaultLv: 98,
+    isRecommend: true,
+    colorGroup: 'brown',
+    baseColor: '#c48036',
+    accentColor: '#ff9eb5',
+    skill: {
+      type: 'orc_nekosogi7',
+      value: 0,
+      duration: 13,
+      text: '7こなぞって消すとねこそぎけしボムが生成される（13秒間）',
+    },
+  },
+  {
+    id: 'guntai_gani',
+    name: 'ぐんたいガニ',
+    rarity: 4,
+    defaultLv: 99,
+    colorGroup: 'red',
+    baseColor: '#d8452f',
+    accentColor: '#f6cf5b',
+    skill: {
+      type: 'score_chain',
+      minChain: 6,
+      value: 0.10,
+      duration: 11,
+      text: '6こ以上なぞって消したときの獲得スコア+10%（11秒間）',
+    },
+  },
+  {
+    id: 'yeti',
+    name: 'イエティ',
+    rarity: 4,
+    defaultLv: 94,
+    colorGroup: 'white',
+    baseColor: '#ede7da',
+    accentColor: '#ef3444',
+    skill: {
+      type: 'slow_decay',
+      value: 0.45,
+      duration: 11,
+      text: 'スコアゲージの減少スピードが遅くなる（11秒間）',
+    },
+  },
+  {
+    id: 'bakudaniwa',
+    name: 'ばくだん岩',
+    rarity: 4,
+    defaultLv: 94,
+    colorGroup: 'blue',
+    baseColor: '#3a72c4',
+    accentColor: '#1a2f52',
+    skill: {
+      type: 'bomb_wide',
+      value: 0,
+      duration: 12,
+      text: 'ドカンとけしボムの爆発範囲が広くなる（12秒間）',
+    },
+  },
+
+  // ===== ★3 (18体) =====
+  {
+    id: 'dragon_kids',
+    name: 'ドラゴンキッズ',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'yellow',
+    baseColor: '#f7d838',
+    accentColor: '#2aa37d',
+    skill: {
+      type: 'score_my',
+      value: 0.08,
+      duration: 12,
+      text: 'マイドラけしを消したときの獲得スコア+8%（12秒間）',
+    },
+  },
+  {
+    id: 'gamegon',
+    name: 'ガメゴン',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'blue',
+    baseColor: '#2d7ed8',
+    accentColor: '#f5a623',
+    skill: {
+      type: 'slow_decay',
+      value: 0.50,
+      duration: 11,
+      text: 'スコアゲージの減少スピードが遅くなる（11秒間）',
+    },
+  },
+  {
+    id: 'petit_arnon',
+    name: 'プチアーノン',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'pink',
+    baseColor: '#f57da0',
+    accentColor: '#ffe07d',
+    skill: {
+      type: 'score_all',
+      value: 0.05,
+      duration: 12,
+      text: '消したときの獲得スコア+5%（12秒間）',
+    },
+  },
+  {
+    id: 'baby_satan',
+    name: 'ベビーサタン',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'purple',
+    baseColor: '#944cc2',
+    accentColor: '#ffc4ba',
+    skill: {
+      type: 'score_bomb',
+      value: 0.08,
+      duration: 12,
+      text: 'ボムで消したときの獲得スコア+8%（12秒間）',
+    },
+  },
+  {
+    id: 'priznyan',
+    name: 'プリズニャン',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'white',
+    baseColor: '#eef2fb',
+    accentColor: '#f97316',
+    skill: {
+      type: 'score_chain',
+      minChain: 6,
+      value: 0.06,
+      duration: 12,
+      text: '6こ以上なぞって消したときの獲得スコア+6%（12秒間）',
+    },
+  },
+  {
+    id: 'obake_kinoko',
+    name: 'おばけキノコ',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'red',
+    baseColor: '#d9482e',
+    accentColor: '#f7ecc9',
+    skill: {
+      type: 'score_other',
+      value: 0.05,
+      duration: 12,
+      text: 'マイドラけし以外を消したときの獲得スコア+5%（12秒間）',
+    },
+  },
+  {
+    id: 'chimera',
+    name: 'キメラ',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'purple',
+    baseColor: '#7b32c4',
+    accentColor: '#ffcb2b',
+    skill: {
+      type: 'rank_boost',
+      value: 1.30,
+      duration: 12,
+      text: 'スコアゲージの上昇量がアップ（12秒間）',
+    },
+  },
+  {
+    id: 'samayou_yoroi',
+    name: 'さまようよろい',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'blue',
+    baseColor: '#7aa5d6',
+    accentColor: '#f59e0b',
+    skill: {
+      type: 'score_chain',
+      minChain: 10,
+      value: 0.04,
+      duration: 13,
+      text: '10こ以上なぞって消したときの獲得スコア+4%（13秒間）',
+    },
+  },
+  {
+    id: 'hashiritokage',
+    name: 'はしりとかげ',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'green',
+    baseColor: '#8cd826',
+    accentColor: '#ffe44d',
+    skill: {
+      type: 'score_chain',
+      minChain: 6,
+      value: 0.06,
+      duration: 12,
+      text: '6こ以上なぞって消したときの獲得スコア+6%（12秒間）',
+    },
+  },
+  {
+    id: 'gaikotsu',
+    name: 'がいこつ',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'white',
+    baseColor: '#f6f7fb',
+    accentColor: '#8f6948',
+    skill: {
+      type: 'score_all',
+      value: 0.05,
+      duration: 12,
+      text: '消したときの獲得スコア+5%（12秒間）',
+    },
+  },
+  {
+    id: 'mera_ghost',
+    name: 'メラゴースト',
+    rarity: 3,
+    defaultLv: 99,
+    isRecommend: true,
+    colorGroup: 'orange',
+    baseColor: '#ff7300',
+    accentColor: '#ffdd22',
+    skill: {
+      type: 'score_bomb',
+      value: 0.10,
+      duration: 12,
+      text: 'ボムで消したときの獲得スコア+10%（12秒間）',
+    },
+  },
+  {
+    id: 'lilliput',
+    name: 'リリパット',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'green',
+    baseColor: '#368a32',
+    accentColor: '#8f5f30',
+    skill: {
+      type: 'score_chain',
+      minChain: 8,
+      value: 0.10,
+      duration: 12,
+      text: '8こ以上なぞって消したときの獲得スコア+10%（12秒間）',
+    },
+  },
+  {
+    id: 'dracky',
+    name: 'ドラキー',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'purple',
+    baseColor: '#7935f2',
+    accentColor: '#f4f0ff',
+    skill: {
+      type: 'score_my',
+      value: 0.06,
+      duration: 12,
+      text: 'マイドラけしを消したときの獲得スコア+6%（12秒間）',
+    },
+  },
+  {
+    id: 'mahoutsukai',
+    name: 'まほうつかい',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'dark',
+    baseColor: '#4a5a78',
+    accentColor: '#f8fafc',
+    skill: {
+      type: 'score_all',
+      value: 0.05,
+      duration: 12,
+      text: '消したときの獲得スコア+5%（12秒間）',
+    },
+  },
+  {
+    id: 'bubble_slime',
+    name: 'バブルスライム',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'green',
+    baseColor: '#48dc1c',
+    accentColor: '#ffffff',
+    skill: {
+      type: 'score_other',
+      value: 0.04,
+      duration: 12,
+      text: 'マイドラけし以外を消したときの獲得スコア+4%（12秒間）',
+    },
+  },
+  {
+    id: 'ghost',
+    name: 'ゴースト',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'yellow',
+    baseColor: '#ffd429',
+    accentColor: '#a84488',
+    skill: {
+      type: 'score_other',
+      value: 0.05,
+      duration: 12,
+      text: 'マイドラけし以外を消したときの獲得スコア+5%（12秒間）',
+    },
+  },
+  {
+    id: 'momonja',
+    name: 'ももんじゃ',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'white',
+    baseColor: '#f2f4fb',
+    accentColor: '#ffa61a',
+    skill: {
+      type: 'score_chain',
+      minChain: 6,
+      value: 0.06,
+      duration: 12,
+      text: '6こ以上なぞって消したときの獲得スコア+6%（12秒間）',
+    },
+  },
+  {
+    id: 'slime',
+    name: 'スライム',
+    rarity: 3,
+    defaultLv: 99,
+    colorGroup: 'blue',
+    baseColor: '#1fa8ff',
+    accentColor: '#ffffff',
+    skill: {
+      type: 'score_my',
+      value: 0.02,
+      duration: 13,
+      text: 'マイドラけしを消したときの獲得スコア+2%（13秒間）',
+    },
+  },
+];
+
+// オーク設定時に盤面に出現する専用候補18体（＋オークで計5体）
+const ORC_BOARD_POOL = [
+  'yeti',
+  'oogarasu',
+  'kandata',
+  'baby_satan',
+  'shadow',
+  'mera_ghost',
+  'momonja',
+  'dracky',
+  'dhoulmagus',
+  'akuma_kishi',
+  'bubble_slime',
+  'slime',
+  'hashiritokage',
+  'king_slime',
+  'mahoutsukai',
+  'ankle_horn',
+  'hell_condor',
+  'gaikotsu',
+];
+
+const MONSTER_MAP = Object.fromEntries(MONSTERS.map((m) => [m.id, m]));
+
+function getMonster(id) {
+  return MONSTER_MAP[id] || MONSTER_MAP.orc;
+}
+
+function shuffleArray(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+/**
+ * マイドラけしに応じた盤面出現5体を選出する
+ * - オーク: オーク + ORC_BOARD_POOL(18種) からランダム4体
+ * - その他: マイドラけし + 残り37種から完全ランダム4体
+ */
+function pickBoardMonsters(myId) {
+  const validId = MONSTER_MAP[myId] ? myId : 'orc';
+  let candidates;
+  if (validId === 'orc') {
+    candidates = ORC_BOARD_POOL.slice();
+  } else {
+    candidates = MONSTERS.map((m) => m.id).filter((id) => id !== validId);
+  }
+  const picked = shuffleArray(candidates).slice(0, 4);
+  return [validId, ...picked];
+}
+
+/**
+ * レベルボーナス（%）を計算
+ * - オーク Lv98 = 53.45% (画像準拠)
+ * - ★3 Lv99 = 50.00% (画像準拠)
+ * - ★4 Lv99 = 54.00%
+ * - ★5 Lv99 = 60.00%
+ */
+function getLevelBonusPct(monster, level) {
+  const lv = Math.max(1, Math.min(99, Math.round(level ?? monster.defaultLv)));
+  if (lv <= 1) return 0;
+  let maxPct = 50.0;
+  if (monster.rarity === 4) maxPct = 54.0;
+  else if (monster.rarity === 5) maxPct = 60.0;
+  const pct = (maxPct * (lv - 1)) / 98;
+  return Math.round(pct * 100) / 100;
+}
+
+function getRarityFrameClass(rarity) {
+  if (rarity >= 5) return 'frame-r5';
+  if (rarity === 4) return 'frame-r4';
+  return 'frame-r3';
+}
+
+// ===== js/audio.js =====
+// ゼロ遅延 Web Audio API サウンドシンセサイザー
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    try {
+      this.muted = localStorage.getItem('dorakeshi_muted') === '1';
+    } catch (_) {
+      this.muted = false;
+    }
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  setMuted(flag) {
+    this.muted = Boolean(flag);
+    try {
+      localStorage.setItem('dorakeshi_muted', this.muted ? '1' : '0');
+    } catch (_) {}
+  }
+
+  toggleMute() {
+    this.setMuted(!this.muted);
+    return this.muted;
+  }
+
+  _canPlay() {
+    return !this.muted && this.ctx && this.ctx.state === 'running';
+  }
+
+  _tone(freq, startOffset, duration, type = 'sine', gainPeak = 0.14, freqEnd = null) {
+    if (!this._canPlay()) return;
+    const now = this.ctx.currentTime + startOffset;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (freqEnd !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.015);
+  }
+
+  playClick() {
+    this.unlock();
+    this._tone(680, 0, 0.055, 'triangle', 0.12, 880);
+  }
+
+  playCountdown(n) {
+    if (n > 0) {
+      this._tone(520, 0, 0.13, 'triangle', 0.16, 480);
+    } else {
+      this._tone(523.25, 0, 0.12, 'triangle', 0.16);
+      this._tone(659.25, 0.07, 0.12, 'triangle', 0.16);
+      this._tone(1046.5, 0.14, 0.25, 'triangle', 0.18);
+    }
+  }
+
+  playStep(chainLen, bombTier = 0) {
+    // ペンタトニック寄り上昇音階
+    const semis = Math.min(chainLen - 1, 14);
+    const freq = 392 * Math.pow(2, semis / 12);
+    this._tone(freq, 0, 0.075, 'triangle', 0.14, freq * 1.12);
+    if (bombTier === 1) {
+      // ドカンとけしボム到達チャイム
+      this._tone(freq * 1.5, 0.025, 0.11, 'sine', 0.12);
+    } else if (bombTier >= 2) {
+      // ねこそぎけしボム到達チャイム
+      this._tone(freq * 1.5, 0.02, 0.13, 'sine', 0.13);
+      this._tone(freq * 2, 0.045, 0.16, 'triangle', 0.12);
+    }
+  }
+
+  playBacktrack() {
+    this._tone(320, 0, 0.05, 'sine', 0.09, 250);
+  }
+
+  playClear(count, tier = 0) {
+    // 軽快なポップ和音
+    const base = 440 + Math.min(count, 12) * 28;
+    this._tone(base, 0, 0.09, 'triangle', 0.14, base * 1.35);
+    this._tone(base * 1.25, 0.02, 0.11, 'sine', 0.11, base * 1.5);
+    if (tier >= 1) {
+      // いいね!
+      this._tone(659.25, 0.04, 0.14, 'triangle', 0.13);
+      this._tone(987.77, 0.09, 0.18, 'sine', 0.12);
+    }
+    if (tier >= 2) {
+      // すごい!!
+      this._tone(1174.66, 0.12, 0.22, 'triangle', 0.13);
+    }
+    if (tier >= 3) {
+      // かいしんのいちげき!!
+      this._tone(1318.5, 0.14, 0.24, 'sawtooth', 0.09);
+      this._tone(1568, 0.19, 0.30, 'triangle', 0.14);
+    }
+  }
+
+  playBomb(type = 'area') {
+    if (type === 'all') {
+      // ねこそぎ: キラキラ結晶スウィープ + 低音インパクト
+      this._tone(160, 0, 0.22, 'triangle', 0.2, 48);
+      [784, 988, 1175, 1568, 1976].forEach((f, idx) => {
+        this._tone(f, idx * 0.032, 0.22, 'sine', 0.11, f * 1.15);
+      });
+    } else {
+      // ドカン/ワイド/斜め/放射
+      this._tone(170, 0, 0.24, 'sawtooth', 0.16, 42);
+      this._tone(110, 0, 0.28, 'sine', 0.22, 36);
+      this._tone(520, 0.01, 0.12, 'triangle', 0.1, 180);
+    }
+  }
+
+  playFeverStart() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, i) => {
+      this._tone(f, i * 0.055, 0.22, 'triangle', 0.15);
+      this._tone(f * 1.5, i * 0.055 + 0.02, 0.18, 'sine', 0.07);
+    });
+  }
+
+  playFeverEnd() {
+    const notes = [659.25, 523.25, 392];
+    notes.forEach((f, i) => {
+      this._tone(f, i * 0.07, 0.18, 'sine', 0.1);
+    });
+  }
+
+  playCapsule() {
+    const notes = [784, 1046.5, 1318.5, 1568];
+    notes.forEach((f, i) => {
+      this._tone(f, i * 0.05, 0.18, 'triangle', 0.14);
+    });
+  }
+
+  playTimeUp() {
+    this._tone(880, 0, 0.16, 'triangle', 0.18);
+    this._tone(659.25, 0.15, 0.16, 'triangle', 0.18);
+    this._tone(523.25, 0.30, 0.38, 'triangle', 0.2);
+  }
+}
+
+const sound = new SoundEngine();
+
+// ===== js/sprites.js =====
+// 全38種ドラけし 高精細オフスクリーンベクタースプライト生成
+// 盤面(#151228)での瞬時識別性を最優先に、色相・明度・シルエット・アウトラインを厳密に差別化
+
+const SIZE = 160;
+const spriteCache = new Map();
+const dataUrlCache = new Map();
+
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function ellipse(ctx, x, y, rx, ry, rot = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+}
+
+function drawGloss(ctx, x, y, rx, ry, alpha = 0.38, rot = -0.35) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#ffffff';
+  ellipse(ctx, x, y, rx, ry, rot);
+  ctx.fill();
+  ctx.restore();
+}
+
+function fillStroke(ctx, fill, stroke = '#1c1428', lw = 7) {
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke && lw > 0) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lw;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+}
+
+// 暗色系モンスター用：盤面背景から確実に浮かび上がらせる発光リム下地
+function drawRimAura(ctx, color = 'rgba(205, 215, 250, 0.5)', blur = 10) {
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = blur;
+  ctx.fill();
+  ctx.restore();
+}
+
+// 共通の小さな白目＋黒瞳
+function drawEye(ctx, x, y, rx, ry, px = 0, py = 0, pr = null, pupilColor = '#1c1428') {
+  ellipse(ctx, x, y, rx, ry);
+  fillStroke(ctx, '#ffffff', '#1c1428', 4.5);
+  const r = pr ?? Math.min(rx, ry) * 0.55;
+  ctx.fillStyle = pupilColor;
+  ellipse(ctx, x + px, y + py, r, r * 1.05);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ellipse(ctx, x + px - r * 0.28, y + py - r * 0.3, Math.max(1.8, r * 0.32), Math.max(1.8, r * 0.32));
+  ctx.fill();
+}
+
+// ===== 各モンスター描画関数 (中心 ≈ 80, 82) =====
+const DRAWERS = {
+  // --- オーク (デフォルトマイドラけし / 温かみのある黄金茶＋ピンク鼻＋白い牙) ---
+  orc(ctx) {
+    // 頭上たてがみ・耳
+    ellipse(ctx, 42, 44, 15, 22, -0.55);
+    fillStroke(ctx, '#a86426', '#1c1428', 7);
+    ellipse(ctx, 44, 46, 8, 12, -0.55);
+    ctx.fillStyle = '#f29eb3';
+    ctx.fill();
+
+    ellipse(ctx, 118, 44, 15, 22, 0.55);
+    fillStroke(ctx, '#a86426', '#1c1428', 7);
+    ellipse(ctx, 116, 46, 8, 12, 0.55);
+    ctx.fillStyle = '#f29eb3';
+    ctx.fill();
+
+    // とさか毛
+    ctx.beginPath();
+    ctx.moveTo(64, 34);
+    ctx.lineTo(74, 16);
+    ctx.lineTo(84, 28);
+    ctx.lineTo(94, 18);
+    ctx.lineTo(100, 36);
+    ctx.closePath();
+    fillStroke(ctx, '#8f4f1c', '#1c1428', 6.5);
+
+    // 顔本体
+    const g = ctx.createLinearGradient(80, 26, 80, 140);
+    g.addColorStop(0, '#dc9b4e');
+    g.addColorStop(0.6, '#c27b32');
+    g.addColorStop(1, '#8c511d');
+    ellipse(ctx, 80, 84, 54, 50);
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    // おでこハイライト
+    drawGloss(ctx, 64, 48, 22, 10, 0.28, -0.25);
+
+    // 眉（怒り眉で凛々しく）
+    ctx.strokeStyle = '#5a300e';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(46, 62);
+    ctx.lineTo(70, 71);
+    ctx.moveTo(114, 62);
+    ctx.lineTo(90, 71);
+    ctx.stroke();
+
+    // 目
+    drawEye(ctx, 60, 76, 10, 10, 1, 1, 5.2);
+    drawEye(ctx, 100, 76, 10, 10, -1, 1, 5.2);
+
+    // 大きな白い牙
+    ctx.beginPath();
+    ctx.moveTo(48, 106);
+    ctx.lineTo(40, 88);
+    ctx.lineTo(60, 102);
+    ctx.closePath();
+    fillStroke(ctx, '#ffffff', '#1c1428', 5);
+
+    ctx.beginPath();
+    ctx.moveTo(112, 106);
+    ctx.lineTo(120, 88);
+    ctx.lineTo(100, 102);
+    ctx.closePath();
+    fillStroke(ctx, '#ffffff', '#1c1428', 5);
+
+    // ピンクの豚鼻（識別アイコン！）
+    const ng = ctx.createLinearGradient(80, 88, 80, 124);
+    ng.addColorStop(0, '#ffb8c9');
+    ng.addColorStop(1, '#ef7d99');
+    ellipse(ctx, 80, 105, 25, 17);
+    fillStroke(ctx, ng, '#1c1428', 6.5);
+    // 鼻の穴
+    ctx.fillStyle = '#591e2e';
+    ellipse(ctx, 70, 105, 5, 7, -0.15);
+    ctx.fill();
+    ellipse(ctx, 90, 105, 5, 7, 0.15);
+    ctx.fill();
+    drawGloss(ctx, 73, 96, 8, 3.5, 0.55, -0.15);
+  },
+
+  // --- スライム (鮮やかなスカイシアン) ---
+  slime(ctx) {
+    const g = ctx.createRadialGradient(64, 62, 10, 80, 88, 66);
+    g.addColorStop(0, '#5ce0ff');
+    g.addColorStop(0.55, '#1fa8ff');
+    g.addColorStop(1, '#0c68c9');
+
+    ctx.beginPath();
+    ctx.moveTo(80, 20);
+    ctx.bezierCurveTo(92, 46, 134, 60, 134, 98);
+    ctx.bezierCurveTo(134, 130, 108, 140, 80, 140);
+    ctx.bezierCurveTo(52, 140, 26, 130, 26, 98);
+    ctx.bezierCurveTo(26, 60, 68, 46, 80, 20);
+    ctx.closePath();
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    drawGloss(ctx, 56, 74, 15, 23, 0.42, 0.35);
+
+    drawEye(ctx, 62, 92, 11.5, 11.5, 0, 0, 5.8);
+    drawEye(ctx, 98, 92, 11.5, 11.5, 0, 0, 5.8);
+
+    // 満面の赤いスマイル
+    ctx.beginPath();
+    ctx.arc(80, 104, 24, 0.18 * Math.PI, 0.82 * Math.PI);
+    ctx.strokeStyle = '#ff4b4b';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(80, 104, 24, 0.22 * Math.PI, 0.78 * Math.PI);
+    ctx.strokeStyle = '#1c1428';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  },
+
+  // --- キングスライム (深いロイヤルブルー＋豪華な黄金王冠) ---
+  king_slime(ctx) {
+    const g = ctx.createRadialGradient(64, 72, 10, 80, 96, 68);
+    g.addColorStop(0, '#4d92ff');
+    g.addColorStop(0.55, '#195ee0');
+    g.addColorStop(1, '#0b3296');
+
+    ellipse(ctx, 80, 94, 58, 46);
+    fillStroke(ctx, g, '#1c1428', 8);
+    drawGloss(ctx, 50, 74, 13, 20, 0.35, 0.35);
+
+    // 金の王冠
+    ctx.beginPath();
+    ctx.moveTo(46, 54);
+    ctx.lineTo(38, 22);
+    ctx.lineTo(62, 38);
+    ctx.lineTo(80, 14);
+    ctx.lineTo(98, 38);
+    ctx.lineTo(122, 22);
+    ctx.lineTo(114, 54);
+    ctx.closePath();
+    const cg = ctx.createLinearGradient(80, 14, 80, 56);
+    cg.addColorStop(0, '#fff078');
+    cg.addColorStop(1, '#e89e12');
+    fillStroke(ctx, cg, '#1c1428', 6.5);
+
+    // 王冠の赤い宝石
+    ellipse(ctx, 80, 40, 8, 9);
+    fillStroke(ctx, '#ff2e4c', '#1c1428', 4);
+    ellipse(ctx, 54, 43, 5, 6);
+    fillStroke(ctx, '#38f0ff', '#1c1428', 3.5);
+    ellipse(ctx, 106, 43, 5, 6);
+    fillStroke(ctx, '#38f0ff', '#1c1428', 3.5);
+
+    drawEye(ctx, 60, 88, 12, 12, 0, 1, 6);
+    drawEye(ctx, 100, 88, 12, 12, 0, 1, 6);
+
+    ctx.beginPath();
+    ctx.arc(80, 100, 26, 0.16 * Math.PI, 0.84 * Math.PI);
+    ctx.strokeStyle = '#ff4b4b';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  },
+
+  // --- バブルスライム (鮮烈なネオンライムグリーン) ---
+  bubble_slime(ctx) {
+    // 頭の上のぽこぽこ泡
+    ellipse(ctx, 42, 68, 15, 13);
+    fillStroke(ctx, '#58ea28', '#1c1428', 6.5);
+    ellipse(ctx, 118, 66, 17, 14);
+    fillStroke(ctx, '#58ea28', '#1c1428', 6.5);
+    ellipse(ctx, 96, 52, 14, 12);
+    fillStroke(ctx, '#6ff23f', '#1c1428', 6.5);
+
+    const g = ctx.createRadialGradient(64, 72, 10, 80, 96, 68);
+    g.addColorStop(0, '#8cff47');
+    g.addColorStop(0.55, '#48dc1c');
+    g.addColorStop(1, '#1d8f0c');
+
+    ctx.beginPath();
+    ctx.moveTo(22, 116);
+    ctx.bezierCurveTo(22, 66, 52, 48, 80, 50);
+    ctx.bezierCurveTo(108, 48, 138, 66, 138, 116);
+    ctx.bezierCurveTo(138, 134, 118, 140, 80, 140);
+    ctx.bezierCurveTo(42, 140, 22, 134, 22, 116);
+    ctx.closePath();
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    drawGloss(ctx, 58, 68, 18, 10, 0.4, -0.3);
+
+    drawEye(ctx, 64, 86, 10.5, 10.5, 0, 0, 5.2);
+    drawEye(ctx, 98, 86, 10.5, 10.5, 0, 0, 5.2);
+
+    ctx.beginPath();
+    ctx.arc(81, 100, 22, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.strokeStyle = '#ff4b4b';
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 左端の泡ハイライト
+    ellipse(ctx, 116, 62, 6, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.fill();
+  },
+
+  // --- カンダタ (深みエメラルドグリーン＋白い寄り目覆面、口なし) ---
+  kandata(ctx) {
+    // 頭の上の小さな紐結び
+    ctx.beginPath();
+    ctx.moveTo(72, 34);
+    ctx.lineTo(66, 22);
+    ctx.lineTo(80, 30);
+    ctx.lineTo(94, 22);
+    ctx.lineTo(88, 34);
+    ctx.closePath();
+    fillStroke(ctx, '#16852c', '#1c1428', 5.5);
+
+    const g = ctx.createRadialGradient(64, 62, 10, 80, 88, 64);
+    g.addColorStop(0, '#36c953');
+    g.addColorStop(0.6, '#1a9e37');
+    g.addColorStop(1, '#0d6321');
+    ellipse(ctx, 80, 86, 56, 52);
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    drawGloss(ctx, 58, 52, 22, 11, 0.34, -0.35);
+
+    // 特徴的な寄り目（真ん中ぴったり並ぶ白目）
+    drawEye(ctx, 68, 86, 12.5, 16, 3.5, 0, 5.5);
+    drawEye(ctx, 92, 86, 12.5, 16, -3.5, 0, 5.5);
+  },
+
+  // --- はしりとかげ (黄緑ボディ＋鮮やかなレモンイエロー顎＋背びれ) ---
+  hashiritokage(ctx) {
+    // 背びれトゲ
+    const spines = [
+      [54, 42, 42, 22, 68, 34],
+      [76, 36, 78, 16, 94, 34],
+      [98, 40, 112, 22, 114, 48],
+    ];
+    for (const s of spines) {
+      ctx.beginPath();
+      ctx.moveTo(s[0], s[1]);
+      ctx.lineTo(s[2], s[3]);
+      ctx.lineTo(s[4], s[5]);
+      ctx.closePath();
+      fillStroke(ctx, '#f77f00', '#1c1428', 5.5);
+    }
+
+    // 頭本体（明るい黄緑）
+    const g = ctx.createLinearGradient(80, 30, 80, 138);
+    g.addColorStop(0, '#a8e838');
+    g.addColorStop(0.55, '#6ec41d');
+    g.addColorStop(1, '#418c0e');
+    ellipse(ctx, 80, 84, 54, 48);
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    // 鮮やかな黄色い下顎＆お腹
+    ctx.beginPath();
+    ctx.moveTo(30, 96);
+    ctx.bezierCurveTo(38, 136, 122, 136, 130, 96);
+    ctx.bezierCurveTo(106, 110, 54, 110, 30, 96);
+    ctx.closePath();
+    fillStroke(ctx, '#ffe44d', '#1c1428', 6.5);
+
+    drawGloss(ctx, 64, 50, 20, 9, 0.35, -0.3);
+
+    // 目
+    drawEye(ctx, 64, 72, 13, 12, 3, 2, 5.5);
+    drawEye(ctx, 102, 72, 12, 11, -3, 2, 5);
+
+    // 鼻の穴とニヤリ口
+    ctx.fillStyle = '#2c5e08';
+    ellipse(ctx, 56, 94, 3.2, 4);
+    ctx.fill();
+    ellipse(ctx, 68, 94, 3.2, 4);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(46, 106);
+    ctx.quadraticCurveTo(82, 120, 116, 100);
+    ctx.strokeStyle = '#1c1428';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+  },
+
+  // --- がいこつ (純白の頭蓋骨＋茶色の顎横影＋大きな黒目穴) ---
+  gaikotsu(ctx) {
+    // 両側の茶色い影の骨枠
+    ellipse(ctx, 80, 96, 52, 42);
+    fillStroke(ctx, '#996d4a', '#1c1428', 7);
+
+    // 頭蓋骨メイン（真っ白）
+    const g = ctx.createRadialGradient(72, 58, 12, 80, 82, 62);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.75, '#f0f1f6');
+    g.addColorStop(1, '#cdd1de');
+    ctx.beginPath();
+    ctx.moveTo(32, 80);
+    ctx.bezierCurveTo(30, 32, 54, 22, 80, 22);
+    ctx.bezierCurveTo(106, 22, 130, 32, 128, 80);
+    ctx.bezierCurveTo(128, 98, 114, 106, 112, 118);
+    ctx.lineTo(108, 134);
+    ctx.lineTo(52, 134);
+    ctx.lineTo(48, 118);
+    ctx.bezierCurveTo(46, 106, 32, 98, 32, 80);
+    ctx.closePath();
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    // おでこのヒビ
+    ctx.beginPath();
+    ctx.moveTo(92, 24);
+    ctx.lineTo(86, 38);
+    ctx.lineTo(94, 48);
+    ctx.strokeStyle = '#4e485c';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 大きな眼窩
+    ellipse(ctx, 59, 76, 15, 16, 0.12);
+    fillStroke(ctx, '#20182b', '#1c1428', 4);
+    ellipse(ctx, 101, 76, 15, 16, -0.12);
+    fillStroke(ctx, '#20182b', '#1c1428', 4);
+
+    // 眼窩の小さな白い光
+    ctx.fillStyle = '#ffffff';
+    ellipse(ctx, 55, 70, 3.5, 4.5);
+    ctx.fill();
+    ellipse(ctx, 97, 70, 3.5, 4.5);
+    ctx.fill();
+
+    // 鼻の穴（逆三角形）
+    ctx.beginPath();
+    ctx.moveTo(80, 86);
+    ctx.lineTo(72, 104);
+    ctx.lineTo(88, 104);
+    ctx.closePath();
+    ctx.fillStyle = '#20182b';
+    ctx.fill();
+
+    // 歯
+    ctx.strokeStyle = '#1c1428';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(52, 118);
+    ctx.lineTo(108, 118);
+    for (const tx of [66, 80, 94]) {
+      ctx.moveTo(tx, 109);
+      ctx.lineTo(tx, 130);
+    }
+    ctx.stroke();
+    drawGloss(ctx, 64, 42, 20, 9, 0.55, -0.25);
+  },
+
+  // --- イエティ (もこもこオフホワイト毛＋タン色の顔＋真っ赤なベロ) ---
+  yeti(ctx) {
+    // ふわふわ外周（8つの雲こぶ）
+    ctx.beginPath();
+    const cx = 80;
+    const cy = 82;
+    const bumps = 10;
+    for (let i = 0; i < bumps; i++) {
+      const a = (i / bumps) * Math.PI * 2;
+      const a2 = ((i + 0.5) / bumps) * Math.PI * 2;
+      const a3 = ((i + 1) / bumps) * Math.PI * 2;
+      const r1 = 51;
+      const r2 = 62;
+      if (i === 0) ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.quadraticCurveTo(
+        cx + Math.cos(a2) * r2,
+        cy + Math.sin(a2) * r2,
+        cx + Math.cos(a3) * r1,
+        cy + Math.sin(a3) * r1
+      );
+    }
+    ctx.closePath();
+    fillStroke(ctx, '#f2ece0', '#1c1428', 7.5);
+
+    // 内側の茶色い顔
+    ellipse(ctx, 80, 86, 36, 34);
+    fillStroke(ctx, '#8f6544', '#1c1428', 6);
+
+    // 目
+    drawEye(ctx, 66, 76, 10, 11, 2, 0, 5);
+    drawEye(ctx, 94, 76, 10, 11, -2, 0, 5);
+
+    // 大きく出した真っ赤な舌（識別ポイント！）
+    ctx.beginPath();
+    ctx.moveTo(58, 96);
+    ctx.lineTo(102, 96);
+    ctx.quadraticCurveTo(96, 128, 80, 128);
+    ctx.quadraticCurveTo(64, 128, 58, 96);
+    ctx.closePath();
+    fillStroke(ctx, '#ef3040', '#1c1428', 5.5);
+    ctx.beginPath();
+    ctx.moveTo(80, 98);
+    ctx.lineTo(80, 120);
+    ctx.strokeStyle = '#991826';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    drawGloss(ctx, 62, 42, 16, 8, 0.5, -0.2);
+  },
+
+  // --- ももんじゃ (白まんじゅう＋紺色の冠＋明るいオレンジのくちばし) ---
+  momonja(ctx) {
+    // 紺色の耳・とさか
+    ctx.beginPath();
+    ctx.moveTo(46, 52);
+    ctx.lineTo(36, 26);
+    ctx.lineTo(64, 34);
+    ctx.lineTo(80, 16);
+    ctx.lineTo(96, 34);
+    ctx.lineTo(124, 26);
+    ctx.lineTo(114, 52);
+    ctx.closePath();
+    fillStroke(ctx, '#243a7d', '#1c1428', 7);
+
+    // 白い丸ボディ
+    const g = ctx.createRadialGradient(72, 68, 12, 80, 88, 60);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.75, '#f0f3fc');
+    g.addColorStop(1, '#c4cce0');
+    ellipse(ctx, 80, 90, 52, 48);
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    // おでこの紺色ライン
+    ctx.beginPath();
+    ctx.moveTo(34, 68);
+    ctx.quadraticCurveTo(80, 40, 126, 68);
+    ctx.quadraticCurveTo(106, 58, 80, 62);
+    ctx.quadraticCurveTo(54, 58, 34, 68);
+    ctx.closePath();
+    ctx.fillStyle = '#243a7d';
+    ctx.fill();
+
+    // 紺色のほっぺ
+    ellipse(ctx, 40, 108, 12, 10);
+    fillStroke(ctx, '#243a7d', '#1c1428', 4);
+    ellipse(ctx, 120, 108, 12, 10);
+    fillStroke(ctx, '#243a7d', '#1c1428', 4);
+
+    // 丸目
+    drawEye(ctx, 60, 80, 11, 11, 1, 1, 5.5);
+    drawEye(ctx, 100, 80, 11, 11, -1, 1, 5.5);
+
+    // 明るいオレンジくちばし
+    ctx.beginPath();
+    ctx.moveTo(56, 98);
+    ctx.quadraticCurveTo(80, 82, 104, 98);
+    ctx.quadraticCurveTo(80, 124, 56, 98);
+    ctx.closePath();
+    fillStroke(ctx, '#ff9f1a', '#1c1428', 6);
+    ctx.beginPath();
+    ctx.moveTo(58, 99);
+    ctx.quadraticCurveTo(80, 108, 102, 99);
+    ctx.strokeStyle = '#994700';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  },
+
+  // --- ヘルコンドル (白い鷲＋巨大な黄金くちばし＋紫の襟) ---
+  hell_condor(ctx) {
+    // 紫の襟首
+    ctx.beginPath();
+    ctx.moveTo(32, 118);
+    ctx.quadraticCurveTo(80, 146, 128, 118);
+    ctx.lineTo(120, 96);
+    ctx.lineTo(40, 96);
+    ctx.closePath();
+    fillStroke(ctx, '#a636b8', '#1c1428', 7);
+
+    // 白い鷲の頭
+    const g = ctx.createRadialGradient(64, 56, 8, 80, 76, 56);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.7, '#eef0f8');
+    g.addColorStop(1, '#c6ccde');
+    ctx.beginPath();
+    ctx.moveTo(32, 92);
+    ctx.bezierCurveTo(28, 42, 54, 20, 86, 20);
+    ctx.bezierCurveTo(116, 20, 128, 42, 128, 72);
+    ctx.lineTo(124, 108);
+    ctx.lineTo(36, 108);
+    ctx.closePath();
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    // 大きく曲がった黄色いくちばし
+    ctx.beginPath();
+    ctx.moveTo(78, 74);
+    ctx.bezierCurveTo(124, 62, 142, 86, 134, 118);
+    ctx.bezierCurveTo(118, 104, 102, 112, 82, 110);
+    ctx.closePath();
+    fillStroke(ctx, '#ffd628', '#1c1428', 6.5);
+    ctx.beginPath();
+    ctx.moveTo(82, 92);
+    ctx.quadraticCurveTo(112, 88, 130, 110);
+    ctx.strokeStyle = '#995e00';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 鋭い目
+    ctx.beginPath();
+    ctx.moveTo(54, 58);
+    ctx.lineTo(86, 68);
+    ctx.lineTo(80, 80);
+    ctx.lineTo(54, 72);
+    ctx.closePath();
+    fillStroke(ctx, '#ffd828', '#1c1428', 4.5);
+    ellipse(ctx, 72, 68, 5, 5);
+    ctx.fillStyle = '#1c1428';
+    ctx.fill();
+    drawGloss(ctx, 58, 40, 18, 8, 0.5, -0.3);
+  },
+
+  // --- おおがらす (深いコバルトネイビー＋黄色い大きなくちばし) ---
+  oogarasu(ctx) {
+    // 頭上とさか羽毛
+    ctx.beginPath();
+    ctx.moveTo(48, 36);
+    ctx.lineTo(36, 20);
+    ctx.lineTo(66, 26);
+    ctx.lineTo(78, 14);
+    ctx.lineTo(92, 28);
+    ctx.closePath();
+    fillStroke(ctx, '#203da3', '#1c1428', 6.5);
+
+    const g = ctx.createRadialGradient(64, 62, 10, 80, 86, 60);
+    g.addColorStop(0, '#4468e8');
+    g.addColorStop(0.55, '#2645b8');
+    g.addColorStop(1, '#152875');
+    ellipse(ctx, 76, 86, 52, 48);
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    // 鋭いくちばし
+    ctx.beginPath();
+    ctx.moveTo(82, 74);
+    ctx.lineTo(142, 86);
+    ctx.lineTo(96, 118);
+    ctx.closePath();
+    fillStroke(ctx, '#ffd82b', '#1c1428', 6.5);
+    ctx.beginPath();
+    ctx.moveTo(84, 92);
+    ctx.lineTo(132, 88);
+    ctx.strokeStyle = '#9e5d00';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 鋭い白い目
+    ctx.beginPath();
+    ctx.moveTo(52, 62);
+    ctx.lineTo(84, 72);
+    ctx.quadraticCurveTo(68, 86, 52, 76);
+    ctx.closePath();
+    fillStroke(ctx, '#ffffff', '#1c1428', 4.5);
+    ellipse(ctx, 69, 72, 4.8, 5);
+    ctx.fillStyle = '#1c1428';
+    ctx.fill();
+    drawGloss(ctx, 56, 46, 18, 9, 0.35, -0.35);
+  },
+
+  // --- アンクルホーン (青い額＋鮮烈な赤い顔＋曲がった黒角) ---
+  ankle_horn(ctx) {
+    // 大きな羊角
+    ctx.beginPath();
+    ctx.moveTo(42, 54);
+    ctx.bezierCurveTo(14, 30, 32, 8, 66, 28);
+    ctx.lineTo(54, 48);
+    ctx.closePath();
+    fillStroke(ctx, '#47364e', '#1c1428', 7);
+
+    ctx.beginPath();
+    ctx.moveTo(118, 54);
+    ctx.bezierCurveTo(146, 30, 128, 8, 94, 28);
+    ctx.lineTo(106, 48);
+    ctx.closePath();
+    fillStroke(ctx, '#47364e', '#1c1428', 7);
+
+    // 青い顔上部ベース
+    ellipse(ctx, 80, 86, 52, 48);
+    fillStroke(ctx, '#3375e6', '#1c1428', 8);
+
+    // 赤い下顎＆頬（赤×青の高コントラスト！）
+    ctx.beginPath();
+    ctx.moveTo(30, 80);
+    ctx.quadraticCurveTo(80, 64, 130, 80);
+    ctx.bezierCurveTo(132, 126, 108, 136, 80, 136);
+    ctx.bezierCurveTo(52, 136, 28, 126, 30, 80);
+    ctx.closePath();
+    fillStroke(ctx, '#eb3838', '#1c1428', 6);
+
+    // 尖った耳
+    ctx.beginPath();
+    ctx.moveTo(30, 82);
+    ctx.lineTo(12, 74);
+    ctx.lineTo(28, 100);
+    ctx.closePath();
+    fillStroke(ctx, '#eb3838', '#1c1428', 5);
+    ctx.beginPath();
+    ctx.moveTo(130, 82);
+    ctx.lineTo(148, 74);
+    ctx.lineTo(132, 100);
+    ctx.closePath();
+    fillStroke(ctx, '#eb3838', '#1c1428', 5);
+
+    drawGloss(ctx, 64, 48, 18, 8, 0.35, -0.2);
+
+    // 目
+    ellipse(ctx, 58, 78, 11, 8, 0.25);
+    fillStroke(ctx, '#fff7cc', '#1c1428', 4);
+    ellipse(ctx, 60, 78, 4.5, 4.5);
+    ctx.fillStyle = '#1c1428';
+    ctx.fill();
+
+    ellipse(ctx, 102, 78, 11, 8, -0.25);
+    fillStroke(ctx, '#fff7cc', '#1c1428', 4);
+    ellipse(ctx, 100, 78, 4.5, 4.5);
+    ctx.fillStyle = '#1c1428';
+    ctx.fill();
+
+    // ニヤリ牙口
+    ctx.beginPath();
+    ctx.moveTo(54, 106);
+    ctx.quadraticCurveTo(80, 124, 106, 106);
+    ctx.quadraticCurveTo(80, 110, 54, 106);
+    ctx.closePath();
+    fillStroke(ctx, '#261428', '#1c1428', 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(60, 107);
+    ctx.lineTo(64, 116);
+    ctx.lineTo(68, 108);
+    ctx.moveTo(92, 108);
+    ctx.lineTo(96, 116);
+    ctx.lineTo(100, 107);
+    ctx.fill();
+  },
+
+  // --- ドルマゲス (明るい銀白＋鮮烈な赤いピエロ模様) ---
+  dhoulmagus(ctx) {
+    // 頭上サイド角髪
+    ellipse(ctx, 30, 86, 16, 26, -0.35);
+    fillStroke(ctx, '#aeb7c6', '#1c1428', 7);
+    ellipse(ctx, 130, 86, 16, 26, 0.35);
+    fillStroke(ctx, '#aeb7c6', '#1c1428', 7);
+
+    const g = ctx.createRadialGradient(72, 62, 10, 80, 86, 58);
+    g.addColorStop(0, '#f4f6fa');
+    g.addColorStop(0.68, '#d0d7e3');
+    g.addColorStop(1, '#98a3b8');
+    ellipse(ctx, 80, 84, 52, 49);
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    // 赤い縦ピエロライン
+    ctx.strokeStyle = '#e82424';
+    ctx.lineWidth = 7.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(56, 48);
+    ctx.lineTo(54, 112);
+    ctx.moveTo(104, 48);
+    ctx.lineTo(106, 112);
+    ctx.stroke();
+
+    // 鋭い目
+    ellipse(ctx, 56, 80, 9, 10, 0.25);
+    fillStroke(ctx, '#ffe22b', '#1c1428', 4);
+    ellipse(ctx, 57, 81, 4, 4.5);
+    ctx.fillStyle = '#e82424';
+    ctx.fill();
+
+    ellipse(ctx, 104, 80, 9, 10, -0.25);
+    fillStroke(ctx, '#ffe22b', '#1c1428', 4);
+    ellipse(ctx, 103, 81, 4, 4.5);
+    ctx.fillStyle = '#e82424';
+    ctx.fill();
+
+    // 不敵な口元
+    ctx.beginPath();
+    ctx.moveTo(54, 106);
+    ctx.quadraticCurveTo(80, 122, 106, 106);
+    ctx.strokeStyle = '#1c1428';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    drawGloss(ctx, 72, 46, 20, 9, 0.45, -0.15);
+  },
+
+  // --- あくまのきし (メタリック銀兜＋鮮やかなコバルトブルーのトサカ) ---
+  akuma_kishi(ctx) {
+    // 大きな青い羽根飾り
+    ctx.beginPath();
+    ctx.moveTo(64, 34);
+    ctx.bezierCurveTo(66, 8, 126, 14, 134, 62);
+    ctx.bezierCurveTo(136, 80, 122, 92, 110, 82);
+    ctx.bezierCurveTo(116, 48, 92, 34, 64, 34);
+    ctx.closePath();
+    fillStroke(ctx, '#2878ff', '#1c1428', 7);
+
+    // 兜本体
+    const g = ctx.createLinearGradient(40, 36, 120, 134);
+    g.addColorStop(0, '#c6d1e0');
+    g.addColorStop(0.5, '#8c99ad');
+    g.addColorStop(1, '#586275');
+    ellipse(ctx, 76, 86, 48, 48);
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    // 兜のバイザースリット（真っ黒＋赤い眼差し）
+    ctx.beginPath();
+    ctx.moveTo(42, 74);
+    ctx.lineTo(106, 80);
+    ctx.lineTo(100, 122);
+    ctx.lineTo(44, 118);
+    ctx.closePath();
+    fillStroke(ctx, '#1e2030', '#1c1428', 5);
+
+    // 縦スリット格子
+    ctx.strokeStyle = '#9aa6b8';
+    ctx.lineWidth = 4;
+    for (const sx of [56, 70, 84]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, 86);
+      ctx.lineTo(sx - 2, 118);
+      ctx.stroke();
+    }
+
+    // バイザー内で光る目
+    ellipse(ctx, 60, 82, 5, 4);
+    ctx.fillStyle = '#5ee8ff';
+    ctx.fill();
+    ellipse(ctx, 88, 84, 5, 4);
+    ctx.fillStyle = '#5ee8ff';
+    ctx.fill();
+    drawGloss(ctx, 56, 54, 16, 9, 0.42, -0.45);
+  },
+
+  // --- メラゴースト (燃え上がるオレンジ〜黄色の炎) ---
+  mera_ghost(ctx) {
+    const g = ctx.createRadialGradient(80, 96, 14, 80, 74, 72);
+    g.addColorStop(0, '#fff375');
+    g.addColorStop(0.48, '#ff981a');
+    g.addColorStop(1, '#e83e00');
+
+    ctx.beginPath();
+    ctx.moveTo(80, 14);
+    ctx.bezierCurveTo(96, 36, 112, 28, 114, 52);
+    ctx.bezierCurveTo(132, 52, 140, 78, 130, 106);
+    ctx.bezierCurveTo(122, 132, 104, 140, 80, 140);
+    ctx.bezierCurveTo(56, 140, 38, 132, 30, 106);
+    ctx.bezierCurveTo(20, 78, 28, 52, 46, 52);
+    ctx.bezierCurveTo(48, 28, 64, 36, 80, 14);
+    ctx.closePath();
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    // 内側の黄色い炎コア
+    ellipse(ctx, 80, 98, 36, 32);
+    ctx.fillStyle = '#ffe44d';
+    ctx.fill();
+
+    // 鋭い白い吊り目
+    ctx.beginPath();
+    ctx.moveTo(50, 78);
+    ctx.lineTo(74, 92);
+    ctx.lineTo(52, 98);
+    ctx.closePath();
+    fillStroke(ctx, '#ffffff', '#c23a00', 3.5);
+
+    ctx.beginPath();
+    ctx.moveTo(110, 78);
+    ctx.lineTo(86, 92);
+    ctx.lineTo(108, 98);
+    ctx.closePath();
+    fillStroke(ctx, '#ffffff', '#c23a00', 3.5);
+
+    // ギザギザ口
+    ctx.beginPath();
+    ctx.moveTo(58, 116);
+    ctx.lineTo(70, 108);
+    ctx.lineTo(80, 118);
+    ctx.lineTo(90, 108);
+    ctx.lineTo(102, 116);
+    ctx.strokeStyle = '#c23a00';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+  },
+
+  // --- ベビーサタン (紫のフード＋大きなピンク桃色の顔) ---
+  baby_satan(ctx) {
+    // 尖った耳
+    ctx.beginPath();
+    ctx.moveTo(32, 60);
+    ctx.lineTo(28, 22);
+    ctx.lineTo(66, 40);
+    ctx.closePath();
+    fillStroke(ctx, '#8d43bd', '#1c1428', 7);
+
+    ctx.beginPath();
+    ctx.moveTo(128, 60);
+    ctx.lineTo(132, 22);
+    ctx.lineTo(94, 40);
+    ctx.closePath();
+    fillStroke(ctx, '#8d43bd', '#1c1428', 7);
+
+    // フード本体
+    const g = ctx.createRadialGradient(64, 62, 10, 80, 88, 60);
+    g.addColorStop(0, '#b56ce0');
+    g.addColorStop(0.65, '#863cb5');
+    g.addColorStop(1, '#58227d');
+    ellipse(ctx, 80, 88, 54, 48);
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    // 大きな桃色の顔（ドラキーとの強い差別化ポイント！）
+    ellipse(ctx, 80, 92, 38, 34);
+    fillStroke(ctx, '#ffd2c8', '#1c1428', 5.5);
+
+    // 大きな丸目
+    drawEye(ctx, 64, 82, 12, 13, 2, 1, 5.5);
+    drawEye(ctx, 96, 82, 12, 13, -2, 1, 5.5);
+
+    // 赤いほっぺと笑顔
+    ellipse(ctx, 50, 98, 7, 4.5);
+    ctx.fillStyle = 'rgba(255, 110, 120, 0.55)';
+    ctx.fill();
+    ellipse(ctx, 110, 98, 7, 4.5);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(80, 98, 12, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.strokeStyle = '#d9485f';
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    drawGloss(ctx, 62, 48, 16, 7, 0.35, -0.3);
+  },
+
+  // --- ドラキー (鮮やかな青紫＋コウモリ耳＆翼＋満面の歯) ---
+  dracky(ctx) {
+    // 両翼・大耳
+    ctx.beginPath();
+    ctx.moveTo(32, 62);
+    ctx.lineTo(14, 24);
+    ctx.lineTo(42, 38);
+    ctx.lineTo(54, 22);
+    ctx.lineTo(64, 42);
+    ctx.closePath();
+    fillStroke(ctx, '#6c2be8', '#1c1428', 6.5);
+
+    ctx.beginPath();
+    ctx.moveTo(128, 62);
+    ctx.lineTo(146, 24);
+    ctx.lineTo(118, 38);
+    ctx.lineTo(106, 22);
+    ctx.lineTo(96, 42);
+    ctx.closePath();
+    fillStroke(ctx, '#6c2be8', '#1c1428', 6.5);
+
+    const g = ctx.createRadialGradient(64, 64, 10, 80, 88, 60);
+    g.addColorStop(0, '#9d66ff');
+    g.addColorStop(0.55, '#712cf0');
+    g.addColorStop(1, '#4612a3');
+    ellipse(ctx, 80, 90, 52, 45);
+    fillStroke(ctx, g, '#1c1428', 8);
+
+    drawGloss(ctx, 60, 56, 18, 9, 0.38, -0.25);
+
+    drawEye(ctx, 60, 80, 12.5, 13, 1, 0, 5.5);
+    drawEye(ctx, 100, 80, 12.5, 13, -1, 0, 5.5);
+
+    // 大きく開けた赤い口＋白い2本牙
+    ctx.beginPath();
+    ctx.moveTo(56, 102);
+    ctx.quadraticCurveTo(80, 98, 104, 102);
+    ctx.quadraticCurveTo(80, 132, 56, 102);
+    ctx.closePath();
+    fillStroke(ctx, '#d62856', '#1c1428', 5);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(64, 102);
+    ctx.lineTo(68, 114);
+    ctx.lineTo(73, 102);
+    ctx.moveTo(87, 102);
+    ctx.lineTo(92, 114);
+    ctx.lineTo(96, 102);
+    ctx.fill();
+  },
+
+  // --- シャドー (黒紫＋盤面からクッキリ浮かぶ淡紫リム＋蛍光イエローの吊り目) ---
+  shadow(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(80, 26);
+    ctx.lineTo(98, 42);
+    ctx.lineTo(118, 22);
+    ctx.lineTo(130, 58);
+    ctx.bezierCurveTo(142, 92, 128, 136, 80, 136);
+    ctx.bezierCurveTo(32, 136, 18, 92, 30, 58);
+    ctx.lineTo(42, 22);
+    ctx.lineTo(62, 42);
+    ctx.closePath();
+    drawRimAura(ctx, 'rgba(180, 165, 255, 0.85)', 12);
+    const g = ctx.createLinearGradient(80, 24, 80, 136);
+    g.addColorStop(0, '#494263');
+    g.addColorStop(0.6, '#2a253d');
+    g.addColorStop(1, '#191529');
+    fillStroke(ctx, g, '#b8b0e0', 4.5);
+
+    // 鋭く光る蛍光イエローの目
+    ctx.save();
+    ctx.shadowColor = '#f6ff38';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#f6ff38';
+    ctx.beginPath();
+    ctx.moveTo(46, 70);
+    ctx.lineTo(72, 86);
+    ctx.lineTo(48, 96);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(114, 70);
+    ctx.lineTo(88, 86);
+    ctx.lineTo(112, 96);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  },
+
+  // --- まほうつかい (スレートブルーのフード＋淡リム＋暗闇から光る小さな白目) ---
+  mahoutsukai(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(80, 18);
+    ctx.bezierCurveTo(118, 22, 136, 62, 134, 108);
+    ctx.bezierCurveTo(132, 136, 108, 142, 80, 142);
+    ctx.bezierCurveTo(52, 142, 28, 136, 26, 108);
+    ctx.bezierCurveTo(24, 62, 42, 22, 80, 18);
+    ctx.closePath();
+    drawRimAura(ctx, 'rgba(180, 205, 245, 0.72)', 10);
+    const g = ctx.createRadialGradient(64, 52, 12, 80, 88, 66);
+    g.addColorStop(0, '#7284a8');
+    g.addColorStop(0.65, '#4b5a78');
+    g.addColorStop(1, '#2b3447');
+    fillStroke(ctx, g, '#d5e2f5', 4.5);
+
+    // 暗いフード開口
+    ellipse(ctx, 80, 88, 30, 34);
+    fillStroke(ctx, '#12131f', '#8fa3c4', 4);
+
+    // 暗闇に光る2つの白丸目（画像準拠！）
+    ctx.save();
+    ctx.shadowColor = '#ffffff';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#ffffff';
+    ellipse(ctx, 68, 84, 7, 8);
+    ctx.fill();
+    ellipse(ctx, 92, 84, 7, 8);
+    ctx.fill();
+    ctx.restore();
+    drawGloss(ctx, 60, 42, 18, 9, 0.25, -0.35);
+  },
+
+  // ===== その他19体のドラけしずかんモンスター =====
+  ryuuou(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(30, 30);
+    ctx.lineTo(66, 46);
+    ctx.lineTo(80, 36);
+    ctx.lineTo(94, 46);
+    ctx.lineTo(130, 30);
+    ctx.lineTo(126, 114);
+    ctx.bezierCurveTo(118, 140, 42, 140, 34, 114);
+    ctx.closePath();
+    drawRimAura(ctx, 'rgba(200, 210, 245, 0.65)', 10);
+    fillStroke(ctx, '#383d54', '#b8c4e0', 4.5);
+
+    ellipse(ctx, 80, 92, 34, 34);
+    fillStroke(ctx, '#f29f3d', '#1c1428', 5);
+    ellipse(ctx, 80, 96, 26, 24);
+    ctx.fillStyle = '#f5d8b0';
+    ctx.fill();
+
+    ellipse(ctx, 62, 82, 8, 5, 0.35);
+    fillStroke(ctx, '#ffe233', '#1c1428', 3);
+    ellipse(ctx, 98, 82, 8, 5, -0.35);
+    fillStroke(ctx, '#ffe233', '#1c1428', 3);
+    ctx.beginPath();
+    ctx.arc(80, 106, 12, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.strokeStyle = '#1c1428';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  },
+
+  killer_machine(ctx) {
+    const g = ctx.createRadialGradient(64, 58, 10, 80, 86, 62);
+    g.addColorStop(0, '#5ad0ff');
+    g.addColorStop(0.6, '#199fe8');
+    g.addColorStop(1, '#0b5da3');
+    ellipse(ctx, 80, 86, 54, 48);
+    fillStroke(ctx, g, '#1c1428', 8);
+    // 黄色いライン
+    ctx.strokeStyle = '#ffe033';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.arc(80, 86, 42, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+    // 赤いセンサーモノアイ
+    ellipse(ctx, 80, 74, 24, 15);
+    fillStroke(ctx, '#182436', '#1c1428', 5);
+    ellipse(ctx, 80, 74, 9, 9);
+    ctx.fillStyle = '#ff3333';
+    ctx.fill();
+    drawGloss(ctx, 58, 48, 20, 9, 0.45, -0.25);
+  },
+
+  golem(ctx) {
+    const g = ctx.createLinearGradient(80, 28, 80, 138);
+    g.addColorStop(0, '#d69c65');
+    g.addColorStop(1, '#965d30');
+    rr(ctx, 28, 28, 104, 108, 18);
+    fillStroke(ctx, g, '#1c1428', 8);
+    // レンガ線
+    ctx.strokeStyle = '#5c3619';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(28, 62);
+    ctx.lineTo(132, 62);
+    ctx.moveTo(64, 28);
+    ctx.lineTo(64, 62);
+    ctx.moveTo(98, 28);
+    ctx.lineTo(98, 62);
+    ctx.stroke();
+    // 暗い目元スリット
+    rr(ctx, 40, 82, 80, 24, 8);
+    ctx.fillStyle = '#261a14';
+    ctx.fill();
+    ellipse(ctx, 62, 94, 7, 6);
+    ctx.fillStyle = '#ffe052';
+    ctx.fill();
+    ellipse(ctx, 98, 94, 7, 6);
+    ctx.fillStyle = '#ffe052';
+    ctx.fill();
+    drawGloss(ctx, 52, 42, 16, 6, 0.25, -0.1);
+  },
+
+  dragon(ctx) {
+    // クリーム色のトゲ
+    for (const tx of [48, 68, 88]) {
+      ctx.beginPath();
+      ctx.moveTo(tx, 46);
+      ctx.lineTo(tx - 10, 22);
+      ctx.lineTo(tx + 12, 38);
+      ctx.closePath();
+      fillStroke(ctx, '#f7ecc5', '#1c1428', 5);
+    }
+    const g = ctx.createRadialGradient(64, 64, 10, 80, 88, 60);
+    g.addColorStop(0, '#8fe048');
+    g.addColorStop(0.65, '#4da820');
+    g.addColorStop(1, '#2d6e0f');
+    ellipse(ctx, 82, 88, 54, 45);
+    fillStroke(ctx, g, '#1c1428', 8);
+    // クリーム色の口元
+    ellipse(ctx, 94, 108, 36, 22);
+    fillStroke(ctx, '#f2e0a8', '#1c1428', 5.5);
+    drawEye(ctx, 66, 72, 11, 10, 2, 1, 5);
+    drawEye(ctx, 102, 70, 10, 9, -2, 1, 4.5);
+    ctx.beginPath();
+    ctx.moveTo(68, 104);
+    ctx.lineTo(124, 102);
+    ctx.strokeStyle = '#d43a24';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    drawGloss(ctx, 58, 56, 18, 8, 0.35, -0.3);
+  },
+
+  nageki_bourei(ctx) {
+    // 紫ターバン
+    rr(ctx, 30, 28, 100, 32, 16);
+    fillStroke(ctx, '#992b7c', '#1c1428', 7);
+    // 金茶の頭蓋骨顔
+    rr(ctx, 36, 56, 88, 78, 18);
+    fillStroke(ctx, '#cfa055', '#1c1428', 8);
+    ellipse(ctx, 60, 82, 12, 12);
+    fillStroke(ctx, '#2b1b12', '#1c1428', 4);
+    ellipse(ctx, 100, 82, 12, 12);
+    fillStroke(ctx, '#2b1b12', '#1c1428', 4);
+    ellipse(ctx, 60, 82, 4, 4);
+    ctx.fillStyle = '#ffe066';
+    ctx.fill();
+    ellipse(ctx, 100, 82, 4, 4);
+    ctx.fillStyle = '#ffe066';
+    ctx.fill();
+    ctx.strokeStyle = '#2b1b12';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(54, 112);
+    ctx.lineTo(106, 112);
+    for (const tx of [68, 80, 92]) {
+      ctx.moveTo(tx, 104);
+      ctx.lineTo(tx, 122);
+    }
+    ctx.stroke();
+  },
+
+  baby_panther(ctx) {
+    ellipse(ctx, 42, 44, 16, 18, -0.3);
+    fillStroke(ctx, '#f5b832', '#1c1428', 7);
+    ellipse(ctx, 118, 44, 16, 18, 0.3);
+    fillStroke(ctx, '#f5b832', '#1c1428', 7);
+    // 赤いタテガミ
+    ctx.beginPath();
+    ctx.moveTo(64, 38);
+    ctx.lineTo(80, 14);
+    ctx.lineTo(96, 38);
+    ctx.closePath();
+    fillStroke(ctx, '#e83838', '#1c1428', 6);
+    ellipse(ctx, 80, 88, 52, 46);
+    fillStroke(ctx, '#f7c142', '#1c1428', 8);
+    ellipse(ctx, 80, 106, 28, 22);
+    ctx.fillStyle = '#fff5d6';
+    ctx.fill();
+    drawEye(ctx, 60, 76, 11, 11, 1, 1, 5.5, '#1d5ec4');
+    drawEye(ctx, 100, 76, 11, 11, -1, 1, 5.5, '#1d5ec4');
+    ellipse(ctx, 80, 96, 9, 6);
+    fillStroke(ctx, '#ff7a8a', '#1c1428', 4);
+    // 額の斑点
+    ctx.fillStyle = '#9c5c12';
+    ellipse(ctx, 80, 52, 6, 4);
+    ctx.fill();
+    ellipse(ctx, 64, 56, 4, 3);
+    ctx.fill();
+    ellipse(ctx, 96, 56, 4, 3);
+    ctx.fill();
+  },
+
+  odoru_houseki(ctx) {
+    // 袋ボディ
+    ellipse(ctx, 80, 92, 54, 46);
+    fillStroke(ctx, '#f5e0b8', '#1c1428', 8);
+    // 上の緑宝石
+    ctx.beginPath();
+    ctx.moveTo(80, 18);
+    ctx.lineTo(96, 36);
+    ctx.lineTo(80, 52);
+    ctx.lineTo(64, 36);
+    ctx.closePath();
+    fillStroke(ctx, '#38d17f', '#1c1428', 5.5);
+    // 紐
+    ctx.strokeStyle = '#c47b2b';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(50, 56);
+    ctx.quadraticCurveTo(80, 68, 110, 56);
+    ctx.stroke();
+    // 目と笑顔
+    ellipse(ctx, 64, 84, 6, 7);
+    ctx.fillStyle = '#1c1428';
+    ctx.fill();
+    ellipse(ctx, 96, 84, 6, 7);
+    ctx.fillStyle = '#1c1428';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(80, 96, 18, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.fillStyle = '#d64545';
+    ctx.fill();
+    drawGloss(ctx, 58, 72, 12, 8, 0.4, -0.3);
+  },
+
+  slime_knight(ctx) {
+    // 青い羽飾り
+    ellipse(ctx, 112, 36, 14, 20, 0.45);
+    fillStroke(ctx, '#2563eb', '#1c1428', 6.5);
+    // 銀兜
+    ellipse(ctx, 76, 86, 52, 48);
+    fillStroke(ctx, '#d4dbe8', '#1c1428', 8);
+    rr(ctx, 40, 74, 72, 20, 8);
+    fillStroke(ctx, '#1e2230', '#1c1428', 4.5);
+    drawGloss(ctx, 56, 52, 18, 9, 0.5, -0.35);
+    ellipse(ctx, 62, 84, 5, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ellipse(ctx, 90, 84, 5, 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+  },
+
+  guntai_gani(ctx) {
+    // 両側のハサミ
+    ellipse(ctx, 26, 62, 16, 22, -0.35);
+    fillStroke(ctx, '#d8452f', '#1c1428', 6.5);
+    ellipse(ctx, 134, 62, 16, 22, 0.35);
+    fillStroke(ctx, '#d8452f', '#1c1428', 6.5);
+    // 本体
+    ellipse(ctx, 80, 88, 52, 44);
+    fillStroke(ctx, '#e04f36', '#1c1428', 8);
+    // 黄色い顔下
+    ellipse(ctx, 80, 108, 38, 22);
+    ctx.fillStyle = '#f6cf5b';
+    ctx.fill();
+    drawEye(ctx, 62, 70, 11, 13, 0, 0, 5.5);
+    drawEye(ctx, 98, 70, 11, 13, 0, 0, 5.5);
+    ctx.beginPath();
+    ctx.moveTo(54, 104);
+    ctx.lineTo(66, 98);
+    ctx.lineTo(80, 108);
+    ctx.lineTo(94, 98);
+    ctx.lineTo(106, 104);
+    ctx.strokeStyle = '#1c1428';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+  },
+
+  bakudaniwa(ctx) {
+    ctx.beginPath();
+    const pts = 9;
+    for (let i = 0; i < pts; i++) {
+      const a = (i / pts) * Math.PI * 2;
+      const r = i % 2 === 0 ? 54 : 46;
+      const x = 80 + Math.cos(a) * r;
+      const y = 84 + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    fillStroke(ctx, '#3870c4', '#1c1428', 8);
+    // 怒り目とギザギザ口
+    ellipse(ctx, 60, 74, 10, 7, 0.25);
+    fillStroke(ctx, '#111d36', '#1c1428', 4);
+    ellipse(ctx, 100, 74, 10, 7, -0.25);
+    fillStroke(ctx, '#111d36', '#1c1428', 4);
+    ctx.beginPath();
+    ctx.moveTo(46, 104);
+    ctx.lineTo(60, 96);
+    ctx.lineTo(72, 108);
+    ctx.lineTo(88, 96);
+    ctx.lineTo(100, 108);
+    ctx.lineTo(114, 100);
+    ctx.strokeStyle = '#111d36';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    drawGloss(ctx, 62, 48, 16, 8, 0.35, -0.25);
+  },
+
+  dragon_kids(ctx) {
+    ellipse(ctx, 42, 44, 12, 22, -0.45);
+    fillStroke(ctx, '#e8a825', '#1c1428', 6.5);
+    ellipse(ctx, 118, 44, 12, 22, 0.45);
+    fillStroke(ctx, '#e8a825', '#1c1428', 6.5);
+    ellipse(ctx, 80, 88, 52, 46);
+    fillStroke(ctx, '#fae03c', '#1c1428', 8);
+    drawEye(ctx, 62, 76, 11, 11, 1, 1, 5.5, '#1d8f75');
+    drawEye(ctx, 98, 76, 11, 11, -1, 1, 5.5, '#1d8f75');
+    ellipse(ctx, 80, 108, 30, 18);
+    fillStroke(ctx, '#2aa37d', '#1c1428', 5);
+    drawGloss(ctx, 60, 54, 18, 9, 0.42, -0.25);
+  },
+
+  gamegon(ctx) {
+    ellipse(ctx, 38, 44, 12, 22, -0.35);
+    fillStroke(ctx, '#f5a623', '#1c1428', 6);
+    ellipse(ctx, 122, 44, 12, 22, 0.35);
+    fillStroke(ctx, '#f5a623', '#1c1428', 6);
+    ellipse(ctx, 80, 88, 52, 46);
+    fillStroke(ctx, '#2b7ed8', '#1c1428', 8);
+    ellipse(ctx, 80, 108, 36, 22);
+    fillStroke(ctx, '#f2c14e', '#1c1428', 5.5);
+    drawEye(ctx, 62, 74, 10, 10, 1, 0, 5);
+    drawEye(ctx, 98, 74, 10, 10, -1, 0, 5);
+  },
+
+  petit_arnon(ctx) {
+    ellipse(ctx, 80, 84, 54, 50);
+    fillStroke(ctx, '#f57da0', '#1c1428', 8);
+    // 頭上ピンク冠
+    ctx.beginPath();
+    ctx.moveTo(58, 36);
+    ctx.lineTo(80, 14);
+    ctx.lineTo(102, 36);
+    ctx.closePath();
+    fillStroke(ctx, '#ff4d84', '#1c1428', 6);
+    ellipse(ctx, 80, 96, 36, 30);
+    ctx.fillStyle = '#ffe6a3';
+    ctx.fill();
+    drawEye(ctx, 64, 86, 9, 10, 1, 0, 4.8);
+    drawEye(ctx, 96, 86, 9, 10, -1, 0, 4.8);
+    ellipse(ctx, 80, 102, 8, 6);
+    fillStroke(ctx, '#ff5c8a', '#1c1428', 3.5);
+    drawGloss(ctx, 60, 52, 16, 8, 0.4, -0.25);
+  },
+
+  priznyan(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(32, 62);
+    ctx.lineTo(28, 22);
+    ctx.lineTo(64, 42);
+    ctx.closePath();
+    fillStroke(ctx, '#3b5ba8', '#1c1428', 6.5);
+    ctx.beginPath();
+    ctx.moveTo(128, 62);
+    ctx.lineTo(132, 22);
+    ctx.lineTo(96, 42);
+    ctx.closePath();
+    fillStroke(ctx, '#3b5ba8', '#1c1428', 6.5);
+    ellipse(ctx, 80, 88, 52, 46);
+    fillStroke(ctx, '#f2f5fc', '#1c1428', 8);
+    ellipse(ctx, 56, 80, 16, 15);
+    ctx.fillStyle = '#3b5ba8';
+    ctx.fill();
+    ellipse(ctx, 104, 80, 16, 15);
+    ctx.fillStyle = '#3b5ba8';
+    ctx.fill();
+    drawEye(ctx, 58, 80, 9, 9, 1, 0, 4.5);
+    drawEye(ctx, 102, 80, 9, 9, -1, 0, 4.5);
+    ellipse(ctx, 80, 104, 10, 7);
+    fillStroke(ctx, '#ff7b24', '#1c1428', 4);
+  },
+
+  obake_kinoko(ctx) {
+    // 傘
+    ctx.beginPath();
+    ctx.moveTo(22, 84);
+    ctx.bezierCurveTo(20, 26, 140, 26, 138, 84);
+    ctx.closePath();
+    fillStroke(ctx, '#d9482e', '#1c1428', 8);
+    ellipse(ctx, 58, 50, 12, 9);
+    ctx.fillStyle = '#fff5d6';
+    ctx.fill();
+    ellipse(ctx, 104, 52, 10, 8);
+    ctx.fill();
+    // 軸顔
+    rr(ctx, 44, 78, 72, 58, 26);
+    fillStroke(ctx, '#f7ecc9', '#1c1428', 7);
+    drawEye(ctx, 66, 98, 9, 9, 0, 0, 4.5);
+    drawEye(ctx, 94, 98, 9, 9, 0, 0, 4.5);
+    ctx.beginPath();
+    ctx.moveTo(72, 114);
+    ctx.lineTo(88, 114);
+    ctx.lineTo(80, 128);
+    ctx.closePath();
+    fillStroke(ctx, '#ef3444', '#1c1428', 4);
+  },
+
+  chimera(ctx) {
+    // 紫の翼襟
+    ellipse(ctx, 80, 108, 52, 28);
+    fillStroke(ctx, '#7b32c4', '#1c1428', 7);
+    // 白い頭
+    ellipse(ctx, 80, 78, 48, 44);
+    fillStroke(ctx, '#f5f6fa', '#1c1428', 8);
+    // 大きなくちばし
+    ctx.beginPath();
+    ctx.moveTo(78, 74);
+    ctx.bezierCurveTo(126, 66, 138, 92, 122, 114);
+    ctx.lineTo(80, 106);
+    ctx.closePath();
+    fillStroke(ctx, '#ffcb2b', '#1c1428', 6);
+    drawEye(ctx, 66, 68, 10, 9, 2, 1, 4.8);
+    drawGloss(ctx, 56, 48, 16, 8, 0.45, -0.3);
+  },
+
+  samayou_yoroi(ctx) {
+    // オレンジ羽飾り
+    ellipse(ctx, 102, 34, 14, 18, 0.4);
+    fillStroke(ctx, '#f59e0b', '#1c1428', 6);
+    // 水色兜
+    ellipse(ctx, 80, 86, 52, 48);
+    fillStroke(ctx, '#7aa5d6', '#1c1428', 8);
+    // バイザー開口
+    ctx.beginPath();
+    ctx.moveTo(42, 76);
+    ctx.lineTo(118, 76);
+    ctx.quadraticCurveTo(110, 116, 80, 118);
+    ctx.quadraticCurveTo(50, 116, 42, 76);
+    ctx.closePath();
+    fillStroke(ctx, '#1e2436', '#1c1428', 5);
+    ctx.strokeStyle = '#9ac0eb';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(64, 78);
+    ctx.lineTo(64, 114);
+    ctx.moveTo(96, 78);
+    ctx.lineTo(96, 114);
+    ctx.stroke();
+    drawGloss(ctx, 58, 52, 18, 8, 0.45, -0.35);
+  },
+
+  lilliput(ctx) {
+    // 茶色フード
+    ellipse(ctx, 80, 84, 54, 50);
+    fillStroke(ctx, '#8f5f30', '#1c1428', 8);
+    // 緑の顔
+    ellipse(ctx, 80, 94, 38, 34);
+    fillStroke(ctx, '#368a32', '#1c1428', 5.5);
+    drawEye(ctx, 64, 86, 9, 8, 1, 0, 4.5, '#ffe033');
+    drawEye(ctx, 96, 86, 9, 8, -1, 0, 4.5, '#ffe033');
+    ctx.beginPath();
+    ctx.moveTo(58, 108);
+    ctx.quadraticCurveTo(80, 120, 102, 108);
+    ctx.strokeStyle = '#1c1428';
+    ctx.lineWidth = 4.5;
+    ctx.stroke();
+    drawGloss(ctx, 60, 48, 16, 8, 0.25, -0.25);
+  },
+
+  ghost(ctx) {
+    // 紫帽子
+    ctx.beginPath();
+    ctx.moveTo(28, 66);
+    ctx.quadraticCurveTo(80, 20, 132, 66);
+    ctx.closePath();
+    fillStroke(ctx, '#a84488', '#1c1428', 7);
+    // 黄色い幽霊体
+    ellipse(ctx, 80, 92, 50, 44);
+    fillStroke(ctx, '#ffd429', '#1c1428', 8);
+    drawEye(ctx, 62, 82, 11, 12, 0, 0, 5.2);
+    drawEye(ctx, 98, 82, 11, 12, 0, 0, 5.2);
+    // 赤い舌
+    ctx.beginPath();
+    ctx.moveTo(64, 100);
+    ctx.lineTo(96, 100);
+    ctx.quadraticCurveTo(92, 126, 80, 126);
+    ctx.quadraticCurveTo(68, 126, 64, 100);
+    ctx.closePath();
+    fillStroke(ctx, '#ef3444', '#1c1428', 5);
+    drawGloss(ctx, 56, 62, 14, 7, 0.35, -0.2);
+  },
+};
+
+function getSpriteCanvas(id) {
+  if (spriteCache.has(id)) return spriteCache.get(id);
+  const c = document.createElement('canvas');
+  c.width = SIZE;
+  c.height = SIZE;
+  const ctx = c.getContext('2d');
+  const drawer = DRAWERS[id] || DRAWERS.slime;
+  drawer(ctx);
+  spriteCache.set(id, c);
+  return c;
+}
+
+function getSpriteDataURL(id) {
+  if (dataUrlCache.has(id)) return dataUrlCache.get(id);
+  const url = getSpriteCanvas(id).toDataURL('image/png');
+  dataUrlCache.set(id, url);
+  return url;
+}
+
+/**
+ * けしボムオーバーレイ描画
+ * - area: ドカンとけしボム（青紫の光球）
+ * - all: ねこそぎけしボム（ピンク8角スターフラワー）
+ * - wide: 5x5広範囲ボム（黄金シアン光球）
+ * - diag: 斜め一列ボム（エメラルドクロス光球）
+ * - fan: 上方放射ボム（炎ファン光球）
+ */
+function drawBombOverlay(ctx, cx, cy, cellSize, bombType, timeSec) {
+  const pulse = 1 + Math.sin(timeSec * 7.5) * 0.08;
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  if (bombType === 'all') {
+    // ねこそぎけしボム（ピンク8角クリスタルスター）
+    const outer = cellSize * 0.50 * pulse;
+    const inner = cellSize * 0.33 * pulse;
+    ctx.save();
+    ctx.rotate(timeSec * 0.9);
+    ctx.shadowColor = '#ff4eb8';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    const spikes = 8;
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? outer : inner;
+      const a = (i / (spikes * 2)) * Math.PI * 2;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 88, 184, 0.52)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffd1ec';
+    ctx.stroke();
+    ctx.restore();
+
+    // 輝く内縁リング
+    ctx.beginPath();
+    ctx.arc(0, 0, cellSize * 0.30 * pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+  } else {
+    // ドカンとけしボム系
+    let aura = '#7b5cff';
+    let rim = '#d8d0ff';
+    let fill = 'rgba(92, 68, 224, 0.36)';
+    if (bombType === 'wide') {
+      aura = '#38e8ff';
+      rim = '#fff299';
+      fill = 'rgba(42, 188, 255, 0.34)';
+    } else if (bombType === 'diag') {
+      aura = '#38ff9e';
+      rim = '#d4ffe8';
+      fill = 'rgba(34, 214, 130, 0.34)';
+    } else if (bombType === 'fan') {
+      aura = '#ff8c28';
+      rim = '#fff0a8';
+      fill = 'rgba(255, 118, 30, 0.36)';
+    }
+
+    ctx.shadowColor = aura;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(0, 0, cellSize * 0.44 * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = rim;
+    ctx.stroke();
+
+    // 特殊ボムの方向インジケータ
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    if (bombType === 'diag') {
+      const d = cellSize * 0.42;
+      ctx.beginPath();
+      ctx.moveTo(-d, -d);
+      ctx.lineTo(d, d);
+      ctx.moveTo(d, -d);
+      ctx.lineTo(-d, d);
+      ctx.stroke();
+    } else if (bombType === 'fan') {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-cellSize * 0.36, -cellSize * 0.44);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -cellSize * 0.48);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(cellSize * 0.36, -cellSize * 0.44);
+      ctx.stroke();
+    } else if (bombType === 'wide') {
+      ctx.beginPath();
+      ctx.arc(0, 0, cellSize * 0.50 * pulse, 0, Math.PI * 2);
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 導火線の火花
+    const sx = cellSize * 0.28;
+    const sy = -cellSize * 0.36;
+    ctx.fillStyle = '#fff599';
+    ctx.beginPath();
+    ctx.arc(sx, sy, cellSize * (0.09 + Math.abs(Math.sin(timeSec * 14)) * 0.05), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * ドラポンカプセル（黄金のガチャ玉）
+ */
+function drawCapsule(ctx, cx, cy, size, timeSec) {
+  const r = size * 0.42;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(Math.sin(timeSec * 3.5) * 0.08);
+  ctx.shadowColor = '#ffd94a';
+  ctx.shadowBlur = 14;
+
+  // 下半分
+  const bg = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+  bg.addColorStop(0, '#fff7a8');
+  bg.addColorStop(0.55, '#f2b824');
+  bg.addColorStop(1, '#a86b05');
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#3b2400';
+  ctx.stroke();
+
+  // 中央ベルト
+  ctx.beginPath();
+  ctx.moveTo(-r, 0);
+  ctx.lineTo(r, 0);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.strokeStyle = '#3b2400';
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  // ハイライト
+  drawGloss(ctx, -r * 0.3, -r * 0.35, r * 0.28, r * 0.16, 0.72, -0.5);
+  ctx.restore();
+}
+
+// ===== js/engine.js =====
+// なぞり ドラけし！ 超低遅延 Canvas 2D ゲームエンジン
+
+
+
+const GRID = 7;
+const FEVER_TARGET_ORBS = 18;
+const CLEAR_DURATION = 0.20;
+const GRAVITY = 4200; // px/s^2 (参考論理サイズ基準)
+
+const RANK_COLORS = [
+  ['#ffd84d', '#e5a400'], // Rank 1: 黄
+  ['#5de86b', '#1fb53e'], // Rank 2: 緑
+  ['#4be3ff', '#169ee0'], // Rank 3: 水色
+  ['#729bff', '#3658e8'], // Rank 4: 青
+  ['#b888ff', '#7b3de8'], // Rank 5: 紫
+  ['#ff7de0', '#d136ab'], // Rank 6: ピンク
+  ['#ff6b8b', '#e0244a'], // Rank 7: ローズ
+  ['#ff9944', '#e04f16'], // Rank 8: オレンジ
+  ['#fff078', '#ff4788'], // Rank 9+: ゴールドレインボー
+];
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+function easeOutBack(t) {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
+class DorakeshiEngine {
+  constructor(canvas, callbacks = {}) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.onGameOver = callbacks.onGameOver || (() => {});
+    this.onPauseRequest = callbacks.onPauseRequest || (() => {});
+
+    // 論理レイアウト寸法 (resizeで更新)
+    this.w = 390;
+    this.h = 844;
+    this.dpr = 1;
+    this.boardX = 16;
+    this.boardY = 230;
+    this.boardSize = 358;
+    this.cellSize = 358 / GRID;
+    this.pauseBtn = { x: 0, y: 0, r: 22 };
+    this.feverCenter = { x: 195, y: 740, r: 46 };
+    this.capsuleHud = { x: 34, y: 760, r: 16 };
+
+    // ゲーム設定
+    this.myId = 'orc';
+    this.myLevel = 98;
+    this.myMonster = getMonster('orc');
+    this.boardPool = [];
+    this.items = { timePlus: false, scoreWing: false, recommend: true };
+
+    // 実行ステート
+    this.phase = 'idle'; // idle | countdown | playing | paused | timeup | ended
+    this.rafId = 0;
+    this.lastFrameTime = 0;
+    this.elapsed = 0;
+    this.timeLeft = 60;
+    this.totalTime = 60;
+    this.countdownTimer = 0;
+    this.lastCountdownInt = 4;
+    this.timeUpTimer = 0;
+
+    this.score = 0;
+    this.rank = 1;
+    this.rankGauge = 0; // 0..1
+    this.maxRank = 1;
+    this.clearedTotal = 0;
+    this.maxChain = 0;
+    this.bombsUsed = 0;
+    this.feverCount = 0;
+
+    // フィーバー状態
+    this.feverCharge = 0; // 0..FEVER_TARGET_ORBS
+    this.isFever = false;
+    this.feverTimeLeft = 0;
+    this.feverDuration = 13;
+    this.feverBlend = 0; // 0(normal) .. 1(fever) 滑らかな演出遷移
+
+    // ドラポンカプセル
+    this.capsuleSpawnTime = 40;
+    this.capsuleSpawned = false;
+    this.capsuleCollected = false;
+
+    // 7x7盤面
+    this.grid = [];
+    this.chain = []; // [{r, c}]
+    this.activePointerId = null;
+    this.pointerPos = null;
+    this.lastBombTier = 0;
+
+    // エフェクト配列
+    this.particles = [];
+    this.popups = []; // {x, y, text, sub, color, life, maxLife, scale, kind}
+    this.orbs = []; // {x, y, sx, sy, cx, cy, tx, ty, t, dur, color, kind}
+    this.pendingBombs = []; // {r, c, delay, bombType, id}
+    this.shockwaves = []; // {x, y, r, maxR, color, life, maxLife}
+    this.shake = 0;
+    this.stars = this._createStars(34);
+
+    // 入力ハンドラ拘束
+    this._onPointerDown = this._handlePointerDown.bind(this);
+    this._onPointerMove = this._handlePointerMove.bind(this);
+    this._onPointerUp = this._handlePointerUp.bind(this);
+    this._preventTouch = (e) => e.preventDefault();
+    this._onResize = this.resize.bind(this);
+    this._tick = this._loop.bind(this);
+
+    // オフスクリーン背景パターンキャッシュ
+    this._diamondPattern = null;
+
+    this._bindEvents();
+    this.resize();
+  }
+
+  _createStars(count) {
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      arr.push({
+        x: Math.random(),
+        y: Math.random() * 0.45,
+        size: 1.5 + Math.random() * 3.5,
+        phase: Math.random() * Math.PI * 2,
+        speed: 1.5 + Math.random() * 3.0,
+      });
+    }
+    return arr;
+  }
+
+  _bindEvents() {
+    this.canvas.style.touchAction = 'none';
+    this.canvas.addEventListener('touchstart', this._preventTouch, { passive: false });
+    this.canvas.addEventListener('touchmove', this._preventTouch, { passive: false });
+    this.canvas.addEventListener('pointerdown', this._onPointerDown, { passive: false });
+    this.canvas.addEventListener('pointermove', this._onPointerMove, { passive: false });
+    window.addEventListener('pointerup', this._onPointerUp, { passive: false });
+    window.addEventListener('pointercancel', this._onPointerUp, { passive: false });
+    window.addEventListener('resize', this._onResize);
+  }
+
+  destroy() {
+    this.stop();
+    this.canvas.removeEventListener('touchstart', this._preventTouch);
+    this.canvas.removeEventListener('touchmove', this._preventTouch);
+    this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas.removeEventListener('pointermove', this._onPointerMove);
+    window.removeEventListener('pointerup', this._onPointerUp);
+    window.removeEventListener('pointercancel', this._onPointerUp);
+    window.removeEventListener('resize', this._onResize);
+  }
+
+  resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    const w = Math.max(280, Math.round(rect.width || window.innerWidth));
+    const h = Math.max(480, Math.round(rect.height || window.innerHeight));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+    this.w = w;
+    this.h = h;
+    this.dpr = dpr;
+    this.canvas.width = Math.round(w * dpr);
+    this.canvas.height = Math.round(h * dpr);
+
+    // 7x7盤面と上下HUDを美しく収めるレスポンシブ配置
+    const headerReserve = clamp(h * 0.215, 148, 215);
+    const footerReserve = clamp(h * 0.165, 118, 165);
+    const maxBoardW = w - 20;
+    const maxBoardH = h - headerReserve - footerReserve;
+    this.boardSize = Math.floor(Math.min(maxBoardW, maxBoardH, 460));
+    this.cellSize = this.boardSize / GRID;
+    this.boardX = Math.floor((w - this.boardSize) / 2);
+    this.boardY = Math.floor(headerReserve + (maxBoardH - this.boardSize) / 2);
+
+    this.pauseBtn = {
+      x: this.boardX + this.boardSize - 24,
+      y: this.boardY - 46,
+      r: 22,
+    };
+    this.feverCenter = {
+      x: w / 2,
+      y: Math.min(h - 62, this.boardY + this.boardSize + Math.max(58, (h - (this.boardY + this.boardSize)) * 0.48)),
+      r: clamp(this.boardSize * 0.125, 38, 52),
+    };
+    this.capsuleHud = {
+      x: Math.max(28, this.boardX + 14),
+      y: Math.min(h - 28, this.boardY + this.boardSize + 36),
+      r: 15,
+    };
+
+    // 菱形カジノ背景パターンを生成
+    this._diamondPattern = this._buildDiamondPattern();
+
+    // 落ちている/待機中のセルY座標を再同期
+    if (this.grid.length === GRID) {
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const cell = this.grid[r][c];
+          if (cell && cell.state === 'idle') {
+            cell.y = this._rowToY(r);
+          }
+        }
+      }
+    }
+  }
+
+  _buildDiamondPattern() {
+    const p = document.createElement('canvas');
+    p.width = 48;
+    p.height = 48;
+    const c = p.getContext('2d');
+    c.fillStyle = '#c81d4c';
+    c.fillRect(0, 0, 48, 48);
+    c.fillStyle = '#e03563';
+    c.beginPath();
+    c.moveTo(24, 0);
+    c.lineTo(48, 24);
+    c.lineTo(24, 48);
+    c.lineTo(0, 24);
+    c.closePath();
+    c.fill();
+    return this.ctx.createPattern(p, 'repeat');
+  }
+
+  // ===== ゲーム開始 / 停止 / 一時停止 =====
+  start({ myId, myLevel, items } = {}) {
+    sound.unlock();
+    this.myId = myId || this.myId || 'orc';
+    this.myMonster = getMonster(this.myId);
+    this.myLevel = myLevel ?? this.myMonster.defaultLv;
+    this.items = {
+      timePlus: Boolean(items?.timePlus),
+      scoreWing: Boolean(items?.scoreWing),
+      recommend: Boolean(items?.recommend),
+    };
+
+    // 盤面5体を選出（オークのみ指定18体から4体＋オーク）
+    this.boardPool = pickBoardMonsters(this.myId);
+    // 全スプライトを事前生成して初回フレーム落ちを防止
+    this.boardPool.forEach((id) => getSpriteCanvas(id));
+
+    this.resize();
+
+    this.totalTime = this.items.timePlus ? 65 : 60;
+    this.timeLeft = this.totalTime;
+    this.score = 0;
+    this.rank = 1;
+    this.rankGauge = 0;
+    this.maxRank = 1;
+    this.clearedTotal = 0;
+    this.maxChain = 0;
+    this.bombsUsed = 0;
+    this.feverCount = 0;
+    this.feverCharge = 0;
+    this.isFever = false;
+    this.feverTimeLeft = 0;
+    this.feverDuration = this.myMonster.skill.duration || 13;
+    this.feverBlend = 0;
+    this.capsuleSpawned = false;
+    this.capsuleCollected = false;
+    this.capsuleSpawnTime = 36 + Math.random() * 10;
+
+    this.chain = [];
+    this.activePointerId = null;
+    this.pointerPos = null;
+    this.lastBombTier = 0;
+    this.particles = [];
+    this.popups = [];
+    this.orbs = [];
+    this.pendingBombs = [];
+    this.shockwaves = [];
+    this.shake = 0;
+
+    // 初期盤面を空で作成（カウントダウン後、一気に落下！）
+    this.grid = Array.from({ length: GRID }, () => Array(GRID).fill(null));
+    this.phase = 'countdown';
+    this.countdownTimer = 2.0; // 3 -> 2 -> 1
+    this.lastCountdownInt = 4;
+
+    this.stop();
+    this.lastFrameTime = performance.now();
+    this.rafId = requestAnimationFrame(this._tick);
+  }
+
+  stop() {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+  }
+
+  pause() {
+    if (this.phase === 'playing' || this.phase === 'countdown') {
+      this._prevPhase = this.phase;
+      this.phase = 'paused';
+      this.chain = [];
+      this.activePointerId = null;
+      this.pointerPos = null;
+    }
+  }
+
+  resume() {
+    if (this.phase === 'paused') {
+      this.phase = this._prevPhase || 'playing';
+      this.lastFrameTime = performance.now();
+    }
+  }
+
+  _populateInitialBoard() {
+    // 初期盤面を詰みなし＋ほどよい塊付きで生成
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const id = this._randomPieceId();
+        const targetY = this._rowToY(r);
+        this.grid[r][c] = {
+          id,
+          bombType: null,
+          isCapsule: false,
+          state: 'falling',
+          y: targetY - this.boardSize - (GRID - r) * this.cellSize * 0.65 - Math.random() * 24,
+          vy: 140 + Math.random() * 120,
+          clearTimer: 0,
+          scale: 1,
+          alpha: 1,
+          bounce: 0,
+        };
+      }
+    }
+    this._ensurePlayableMatch();
+  }
+
+  _randomPieceId() {
+    return this.boardPool[Math.floor(Math.random() * this.boardPool.length)];
+  }
+
+  _rowToY(r) {
+    return this.boardY + r * this.cellSize + this.cellSize / 2;
+  }
+
+  _colToX(c) {
+    return this.boardX + c * this.cellSize + this.cellSize / 2;
+  }
+
+  _getNekosogiThreshold() {
+    if (this.isFever && this.myMonster.skill.type === 'orc_nekosogi7') return 7;
+    return 8;
+  }
+
+  _getUpgradedBombType() {
+    if (!this.isFever) return 'area';
+    const t = this.myMonster.skill.type;
+    if (t === 'bomb_wide') return 'wide';
+    if (t === 'bomb_diag') return 'diag';
+    if (t === 'bomb_fan') return 'fan';
+    return 'area';
+  }
+
+  // ===== デバッグ & 自動検証用スナップショット =====
+  getDebugState() {
+    const counts = {};
+    const bombs = [];
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = this.grid[r]?.[c];
+        if (!cell) continue;
+        counts[cell.id] = (counts[cell.id] || 0) + 1;
+        if (cell.bombType) bombs.push({ r, c, type: cell.bombType, id: cell.id });
+      }
+    }
+    return {
+      phase: this.phase,
+      myId: this.myId,
+      boardPool: this.boardPool.slice(),
+      timeLeft: Number(this.timeLeft.toFixed(2)),
+      score: this.score,
+      rank: this.rank,
+      rankGauge: Number(this.rankGauge.toFixed(3)),
+      isFever: this.isFever,
+      feverCharge: this.feverCharge,
+      feverTimeLeft: Number(this.feverTimeLeft.toFixed(2)),
+      nekosogiThreshold: this._getNekosogiThreshold(),
+      clearedTotal: this.clearedTotal,
+      maxChain: this.maxChain,
+      bombsUsed: this.bombsUsed,
+      feverCount: this.feverCount,
+      capsuleCollected: this.capsuleCollected,
+      counts,
+      bombs,
+      chainLen: this.chain.length,
+      boardRect: { x: this.boardX, y: this.boardY, size: this.boardSize, cellSize: this.cellSize },
+      gridIds: this.grid.map((row) =>
+        row.map((cell) => (cell && cell.state === 'idle' && !cell.isCapsule ? cell.id : null))
+      ),
+    };
+  }
+
+  // ===== ポインター/タッチ入力（超低遅延） =====
+  _toCanvasPos(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    };
+  }
+
+  _hitCellStrict(x, y) {
+    const c = Math.floor((x - this.boardX) / this.cellSize);
+    const r = Math.floor((y - this.boardY) / this.cellSize);
+    if (r < 0 || r >= GRID || c < 0 || c >= GRID) return null;
+    return { r, c };
+  }
+
+  _handlePointerDown(e) {
+    e.preventDefault();
+    sound.unlock();
+
+    const pos = this._toCanvasPos(e);
+
+    // ポーズボタン判定
+    if (this.phase === 'playing' || this.phase === 'countdown') {
+      const dx = pos.x - this.pauseBtn.x;
+      const dy = pos.y - this.pauseBtn.y;
+      if (dx * dx + dy * dy <= (this.pauseBtn.r + 8) * (this.pauseBtn.r + 8)) {
+        sound.playClick();
+        this.pause();
+        this.onPauseRequest();
+        return;
+      }
+    }
+
+    if (this.phase !== 'playing') return;
+    if (this.activePointerId !== null) return; // 2本目の誤タッチを無視
+
+    const hit = this._hitCellStrict(pos.x, pos.y);
+    if (!hit) return;
+    const cell = this.grid[hit.r]?.[hit.c];
+    if (!cell || cell.state !== 'idle' || cell.isCapsule) return;
+
+    // ボム即時タップ爆発（離すのを待たない0ms反応！）
+    if (cell.bombType) {
+      this._detonateBomb(hit.r, hit.c);
+      return;
+    }
+
+    this.activePointerId = e.pointerId;
+    this.pointerPos = pos;
+    this.chain = [{ r: hit.r, c: hit.c }];
+    this.lastBombTier = 0;
+    try {
+      this.canvas.setPointerCapture(e.pointerId);
+    } catch (_) {}
+    sound.playStep(1, 0);
+  }
+
+  _handlePointerMove(e) {
+    if (this.phase !== 'playing') return;
+    if (e.pointerId !== this.activePointerId || this.chain.length === 0) return;
+    e.preventDefault();
+
+    const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e];
+    const lastPos = this.pointerPos || this._toCanvasPos(events[0]);
+
+    for (const ev of events) {
+      const cur = this._toCanvasPos(ev);
+      // 高速スワイプでもセルを取りこぼさないようセグメント補間
+      const dist = Math.hypot(cur.x - lastPos.x, cur.y - lastPos.y);
+      const stepPx = Math.max(8, this.cellSize * 0.25);
+      const steps = Math.max(1, Math.ceil(dist / stepPx));
+      for (let i = 1; i <= steps; i++) {
+        const ix = lastPos.x + ((cur.x - lastPos.x) * i) / steps;
+        const iy = lastPos.y + ((cur.y - lastPos.y) * i) / steps;
+        this._extendChainAt(ix, iy);
+      }
+      lastPos.x = cur.x;
+      lastPos.y = cur.y;
+      this.pointerPos = cur;
+    }
+  }
+
+  _extendChainAt(x, y) {
+    if (this.chain.length === 0) return;
+    const head = this.chain[this.chain.length - 1];
+    const headCell = this.grid[head.r]?.[head.c];
+    if (!headCell || headCell.state !== 'idle') return;
+
+    // 1つ前に戻る（バックトラック）判定
+    if (this.chain.length >= 2) {
+      const prev = this.chain[this.chain.length - 2];
+      const px = this._colToX(prev.c);
+      const py = this._rowToY(prev.r);
+      if (Math.hypot(x - px, y - py) <= this.cellSize * 0.42) {
+        this.chain.pop();
+        this.lastBombTier = this._calcBombTier(this.chain.length);
+        sound.playBacktrack();
+        return;
+      }
+    }
+
+    // 周囲8マスの候補を距離順にチェック（斜め移動も引っかかりにくい半径0.44）
+    const radius = this.cellSize * 0.44;
+    let best = null;
+    let bestDist = radius;
+
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = head.r + dr;
+        const nc = head.c + dc;
+        if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+        const cell = this.grid[nr]?.[nc];
+        if (!cell || cell.state !== 'idle' || cell.isCapsule || cell.bombType) continue;
+        if (cell.id !== headCell.id) continue;
+        if (this.chain.some((p) => p.r === nr && p.c === nc)) continue;
+
+        const cx = this._colToX(nc);
+        const cy = this._rowToY(nr);
+        const d = Math.hypot(x - cx, y - cy);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { r: nr, c: nc };
+        }
+      }
+    }
+
+    if (best) {
+      this.chain.push(best);
+      const tier = this._calcBombTier(this.chain.length);
+      const hitNewTier = tier > this.lastBombTier ? tier : 0;
+      this.lastBombTier = tier;
+      sound.playStep(this.chain.length, hitNewTier);
+    }
+  }
+
+  _calcBombTier(len) {
+    if (len >= this._getNekosogiThreshold()) return 2;
+    if (len >= 6) return 1;
+    return 0;
+  }
+
+  _handlePointerUp(e) {
+    if (e.pointerId !== this.activePointerId) return;
+    this.activePointerId = null;
+    this.pointerPos = null;
+
+    if (this.phase === 'playing' && this.chain.length >= 2) {
+      this._resolveChain(this.chain.slice());
+    }
+    this.chain = [];
+    this.lastBombTier = 0;
+  }
+
+  // ===== 消去・スコア・ボム・フィーバー処理 =====
+  _resolveChain(coords) {
+    const valid = coords.filter(({ r, c }) => {
+      const cell = this.grid[r]?.[c];
+      return cell && cell.state === 'idle' && !cell.isCapsule && !cell.bombType;
+    });
+    if (valid.length < 2) return;
+
+    const count = valid.length;
+    const monsterId = this.grid[valid[0].r][valid[0].c].id;
+    const lastCoord = valid[valid.length - 1];
+    const nekosogiAt = this._getNekosogiThreshold();
+
+    // ボム生成判定
+    let spawnBombType = null;
+    if (count >= nekosogiAt) {
+      spawnBombType = 'all';
+    } else if (count >= 6) {
+      spawnBombType = this._getUpgradedBombType();
+    }
+
+    // スコア計算（フィーバースキル反映）
+    const mult = this._computeScoreMultiplier({
+      count,
+      monsterId,
+      isBomb: false,
+    });
+    const gained = Math.round(count * (this.rank * 100) * mult);
+    this.score += gained;
+    this.clearedTotal += count;
+    if (count > this.maxChain) this.maxChain = count;
+
+    // ランクゲージ上昇
+    this._addRankProgress(count);
+
+    // 中心座標
+    let sx = 0;
+    let sy = 0;
+    const adjacentSet = new Set();
+
+    for (const { r, c } of valid) {
+      const cx = this._colToX(c);
+      const cy = this._rowToY(r);
+      sx += cx;
+      sy += cy;
+
+      // 隣接カプセルチェック
+      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        adjacentSet.add(`${r + dr},${c + dc}`);
+      }
+
+      // フィーバーオーブ発射（マイドラけし消去時）
+      if (!this.isFever && monsterId === this.myId) {
+        this._spawnFeverOrb(cx, cy);
+      }
+
+      const cell = this.grid[r][c];
+      this._spawnBurstParticles(cx, cy, getMonster(monsterId).baseColor, count >= 8 ? 8 : 5);
+
+      if (spawnBombType && r === lastCoord.r && c === lastCoord.c) {
+        // 最終セルをボムへ昇格
+        cell.bombType = spawnBombType;
+        cell.state = 'idle';
+        cell.scale = 1.35;
+        cell.alpha = 1;
+        this.shockwaves.push({
+          x: cx,
+          y: cy,
+          r: this.cellSize * 0.25,
+          maxR: this.cellSize * (spawnBombType === 'all' ? 1.6 : 1.15),
+          color: spawnBombType === 'all' ? '#ff6bd0' : '#85a6ff',
+          life: 0,
+          maxLife: 0.34,
+        });
+      } else {
+        cell.state = 'clearing';
+        cell.clearTimer = 0;
+      }
+    }
+
+    sx /= count;
+    sy /= count;
+
+    // カプセル隣接回収
+    this._collectCapsulesIfMatched(adjacentSet);
+
+    // 演出コールアウト
+    let tier = 0;
+    let label = null;
+    let labelColor = '#ffe44d';
+    if (count >= 10) {
+      tier = 3;
+      label = 'かいしんのいちげき!!';
+      labelColor = '#ffdf38';
+      this.shake = Math.max(this.shake, 9);
+    } else if (count >= 8) {
+      tier = 2;
+      label = 'すごい!!';
+      labelColor = '#ff723a';
+      this.shake = Math.max(this.shake, 5.5);
+    } else if (count >= 6) {
+      tier = 1;
+      label = 'いいね!';
+      labelColor = '#4eff8a';
+    }
+
+    this.popups.push({
+      x: sx,
+      y: sy - 6,
+      text: `+${gained.toLocaleString()}`,
+      sub: label,
+      color: labelColor,
+      life: 0,
+      maxLife: tier >= 2 ? 0.95 : 0.72,
+      scale: tier >= 3 ? 1.25 : tier >= 1 ? 1.08 : 0.92,
+      kind: tier >= 3 ? 'crit' : 'score',
+    });
+
+    sound.playClear(count, tier);
+  }
+
+  _detonateBomb(r, c) {
+    const origin = this.grid[r]?.[c];
+    if (!origin || !origin.bombType || origin.state !== 'idle') return;
+
+    const bombType = origin.bombType;
+    const bombId = origin.id;
+    origin.bombType = null;
+    this.bombsUsed++;
+
+    const targets = new Set();
+    const key = (rr, cc) => `${rr},${cc}`;
+    targets.add(key(r, c));
+
+    if (bombType === 'all') {
+      // ねこそぎけしボム: 盤面の同種ドラけしを全消去
+      for (let rr = 0; rr < GRID; rr++) {
+        for (let cc = 0; cc < GRID; cc++) {
+          const cell = this.grid[rr]?.[cc];
+          if (cell && cell.state === 'idle' && !cell.isCapsule && cell.id === bombId) {
+            targets.add(key(rr, cc));
+          }
+        }
+      }
+    } else if (bombType === 'wide') {
+      // キングスライム/ばくだん岩: 5x5
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID) targets.add(key(nr, nc));
+        }
+      }
+    } else if (bombType === 'diag') {
+      // ヘルコンドル: 斜め2直線＋周囲3x3
+      for (let d = -GRID; d <= GRID; d++) {
+        const p1r = r + d, p1c = c + d;
+        const p2r = r + d, p2c = c - d;
+        if (p1r >= 0 && p1r < GRID && p1c >= 0 && p1c < GRID) targets.add(key(p1r, p1c));
+        if (p2r >= 0 && p2r < GRID && p2c >= 0 && p2c < GRID) targets.add(key(p2r, p2c));
+      }
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID) targets.add(key(nr, nc));
+        }
+      }
+    } else if (bombType === 'fan') {
+      // ドラゴン: 上方放射扇＋周囲3x3
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID) targets.add(key(nr, nc));
+        }
+      }
+      for (let nr = r - 1; nr >= 0; nr--) {
+        const spread = Math.min(3, Math.ceil((r - nr) * 0.85));
+        for (let nc = c - spread; nc <= c + spread; nc++) {
+          if (nc >= 0 && nc < GRID) targets.add(key(nr, nc));
+        }
+      }
+    } else {
+      // 標準ドカンとけしボム: 3x3
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < GRID && nc >= 0 && nc < GRID) targets.add(key(nr, nc));
+        }
+      }
+    }
+
+    const bx = this._colToX(c);
+    const by = this._rowToY(r);
+    this.shockwaves.push({
+      x: bx,
+      y: by,
+      r: this.cellSize * 0.35,
+      maxR: this.cellSize * (bombType === 'all' ? 4.8 : bombType === 'wide' ? 3.2 : 2.3),
+      color: bombType === 'all' ? '#ff5ec4' : bombType === 'diag' ? '#38ff9e' : bombType === 'fan' ? '#ff992b' : '#7ae8ff',
+      life: 0,
+      maxLife: bombType === 'all' ? 0.45 : 0.34,
+    });
+    this.shake = Math.max(this.shake, bombType === 'all' ? 10 : 7);
+    sound.playBomb(bombType);
+
+    let clearedCount = 0;
+    let totalScore = 0;
+
+    for (const k of targets) {
+      const [rr, cc] = k.split(',').map(Number);
+      const cell = this.grid[rr]?.[cc];
+      if (!cell || cell.state !== 'idle') continue;
+
+      const cx = this._colToX(cc);
+      const cy = this._rowToY(rr);
+
+      if (cell.isCapsule) {
+        this._triggerCapsuleCollect(rr, cc);
+        continue;
+      }
+
+      // 連鎖誘爆
+      if (cell.bombType && !(rr === r && cc === c)) {
+        this.pendingBombs.push({ r: rr, c: cc, delay: 0.065 });
+        continue;
+      }
+
+      const mult = this._computeScoreMultiplier({
+        count: targets.size,
+        monsterId: cell.id,
+        isBomb: true,
+      });
+      totalScore += Math.round(this.rank * 100 * mult);
+      clearedCount++;
+
+      if (!this.isFever && cell.id === this.myId) {
+        this._spawnFeverOrb(cx, cy);
+      }
+
+      this._spawnBurstParticles(cx, cy, bombType === 'all' ? '#ff96dc' : getMonster(cell.id).baseColor, 7);
+      cell.state = 'clearing';
+      cell.clearTimer = 0;
+    }
+
+    if (clearedCount > 0) {
+      this.score += totalScore;
+      this.clearedTotal += clearedCount;
+      if (clearedCount > this.maxChain) this.maxChain = clearedCount;
+      this._addRankProgress(clearedCount * 0.9);
+      this.popups.push({
+        x: bx,
+        y: by - 8,
+        text: `+${totalScore.toLocaleString()}`,
+        sub: clearedCount >= 10 ? 'かいしんのいちげき!!' : clearedCount >= 7 ? 'すごい!!' : null,
+        color: bombType === 'all' ? '#ff8ee0' : '#7ae8ff',
+        life: 0,
+        maxLife: 0.85,
+        scale: clearedCount >= 10 ? 1.24 : 1.06,
+        kind: clearedCount >= 10 ? 'crit' : 'score',
+      });
+    }
+  }
+
+  _computeScoreMultiplier({ count, monsterId, isBomb }) {
+    if (!this.isFever) return 1.0;
+    const sk = this.myMonster.skill;
+    switch (sk.type) {
+      case 'score_all':
+        return 1 + sk.value;
+      case 'score_my':
+        return monsterId === this.myId ? 1 + sk.value : 1.0;
+      case 'score_other':
+        return monsterId !== this.myId ? 1 + sk.value : 1.0;
+      case 'score_bomb':
+        return isBomb ? 1 + sk.value : 1.0;
+      case 'score_chain':
+        return !isBomb && count >= (sk.minChain || 6) ? 1 + sk.value : 1.0;
+      default:
+        return 1.0;
+    }
+  }
+
+  _addRankProgress(amount) {
+    const boost = this.isFever && this.myMonster.skill.type === 'rank_boost'
+      ? (this.myMonster.skill.value || 1.35)
+      : 1.0;
+    const gain = (amount * 0.046 + (amount >= 6 ? 0.06 : 0)) * boost;
+    this.rankGauge += gain;
+    while (this.rankGauge >= 1.0) {
+      this.rank++;
+      if (this.rank > this.maxRank) this.maxRank = this.rank;
+      this.rankGauge = Math.min(0.45, 0.22 + (this.rankGauge - 1.0));
+      this.popups.push({
+        x: this.boardX + this.boardSize / 2,
+        y: this.boardY + 18,
+        text: `Rank ${this.rank}!`,
+        sub: null,
+        color: '#ffe44d',
+        life: 0,
+        maxLife: 0.72,
+        scale: 1.12,
+        kind: 'rank',
+      });
+    }
+  }
+
+  _spawnFeverOrb(sx, sy) {
+    const tx = this.feverCenter.x;
+    const ty = this.feverCenter.y;
+    const cx = sx + (Math.random() - 0.5) * 110;
+    const cy = Math.min(sy, ty) - 40 - Math.random() * 50;
+    this.orbs.push({
+      sx,
+      sy,
+      cx,
+      cy,
+      tx,
+      ty,
+      t: 0,
+      dur: 0.34 + Math.random() * 0.14,
+      color: this.myMonster.baseColor || '#ffd84d',
+      kind: 'fever',
+    });
+  }
+
+  _collectCapsulesIfMatched(adjacentSet) {
+    for (const k of adjacentSet) {
+      const [rr, cc] = k.split(',').map(Number);
+      const cell = this.grid[rr]?.[cc];
+      if (cell && cell.isCapsule && cell.state === 'idle') {
+        this._triggerCapsuleCollect(rr, cc);
+      }
+    }
+  }
+
+  _triggerCapsuleCollect(r, c) {
+    const cell = this.grid[r]?.[c];
+    if (!cell || !cell.isCapsule) return;
+    cell.isCapsule = false;
+    cell.state = 'clearing';
+    cell.clearTimer = 0;
+    this.capsuleCollected = true;
+    sound.playCapsule();
+
+    const sx = this._colToX(c);
+    const sy = this._rowToY(r);
+    this._spawnBurstParticles(sx, sy, '#ffe052', 14);
+    this.orbs.push({
+      sx,
+      sy,
+      cx: sx - 50,
+      cy: sy + 90,
+      tx: this.capsuleHud.x,
+      ty: this.capsuleHud.y,
+      t: 0,
+      dur: 0.45,
+      color: '#ffd838',
+      kind: 'capsule',
+    });
+    this.popups.push({
+      x: sx,
+      y: sy - 10,
+      text: 'カプセルGET!',
+      sub: null,
+      color: '#ffe866',
+      life: 0,
+      maxLife: 0.85,
+      scale: 1.0,
+      kind: 'rank',
+    });
+  }
+
+  _triggerFever() {
+    this.isFever = true;
+    this.feverCount++;
+    this.feverDuration = this.myMonster.skill.duration || 13;
+    this.feverTimeLeft = this.feverDuration;
+    this.feverCharge = 0;
+    sound.playFeverStart();
+
+    this.popups.push({
+      x: this.w / 2,
+      y: this.boardY + this.boardSize * 0.42,
+      text: 'FEVER!!',
+      sub: this.myMonster.name + ' スキル発動',
+      color: '#ffffff',
+      life: 0,
+      maxLife: 1.15,
+      scale: 1.45,
+      kind: 'fever',
+    });
+    this.shockwaves.push({
+      x: this.feverCenter.x,
+      y: this.feverCenter.y,
+      r: this.feverCenter.r,
+      maxR: this.w * 0.85,
+      color: '#ff96ff',
+      life: 0,
+      maxLife: 0.55,
+    });
+  }
+
+  _spawnBurstParticles(x, y, color, count = 6) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 85 + Math.random() * 210;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 60,
+        r: 3.5 + Math.random() * 4.5,
+        color: i % 3 === 0 ? '#ffffff' : color,
+        life: 0,
+        maxLife: 0.28 + Math.random() * 0.22,
+      });
+    }
+  }
+
+  _hasAnyPlayableMove() {
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = this.grid[r][c];
+        if (!cell || cell.state !== 'idle' || cell.isCapsule) return true; // 落下中含む
+        if (cell.bombType) return true;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr, nc = c + dc;
+            if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+            const ncell = this.grid[nr][nc];
+            if (ncell && !ncell.isCapsule && ncell.id === cell.id) return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  _ensurePlayableMatch() {
+    if (this._hasAnyPlayableMove()) return;
+    // シャッフル（詰み防止）
+    const ids = [];
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = this.grid[r][c];
+        if (cell && !cell.isCapsule && !cell.bombType) ids.push(cell.id);
+      }
+    }
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+    let idx = 0;
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = this.grid[r][c];
+        if (cell && !cell.isCapsule && !cell.bombType) cell.id = ids[idx++];
+      }
+    }
+    // それでも無ければ中央2つを強制ペアに
+    if (!this._hasAnyPlayableMove() && this.grid[3][3] && this.grid[3][4]) {
+      this.grid[3][4].id = this.grid[3][3].id;
+    }
+    this.popups.push({
+      x: this.boardX + this.boardSize / 2,
+      y: this.boardY + this.boardSize / 2,
+      text: 'シャッフル!',
+      sub: null,
+      color: '#5ce1ff',
+      life: 0,
+      maxLife: 0.75,
+      scale: 1.1,
+      kind: 'rank',
+    });
+  }
+
+  // ===== メインループ =====
+  _loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameTime) / 1000));
+    this.lastFrameTime = now;
+
+    if (this.phase !== 'paused' && this.phase !== 'ended') {
+      this._update(dt);
+    }
+    this._render();
+
+    if (this.phase !== 'ended') {
+      this.rafId = requestAnimationFrame(this._tick);
+    }
+  }
+
+  _update(dt) {
+    this.elapsed += dt;
+
+    // フィーバー背景のクロスフェード
+    const targetBlend = this.isFever ? 1 : 0;
+    this.feverBlend += (targetBlend - this.feverBlend) * Math.min(1, dt * 6.5);
+
+    if (this.shake > 0) {
+      this.shake = Math.max(0, this.shake - dt * 28);
+    }
+
+    // カウントダウン
+    if (this.phase === 'countdown') {
+      this.countdownTimer -= dt;
+      const curInt = Math.ceil(this.countdownTimer / 0.66);
+      if (curInt < this.lastCountdownInt && curInt >= 1) {
+        this.lastCountdownInt = curInt;
+        sound.playCountdown(curInt);
+      }
+      if (this.countdownTimer <= 0) {
+        this.phase = 'playing';
+        sound.playCountdown(0);
+        this._populateInitialBoard();
+      }
+      return;
+    }
+
+    // タイムアップ演出
+    if (this.phase === 'timeup') {
+      this.timeUpTimer -= dt;
+      this._updateEffects(dt);
+      this._updateCellsAndGravity(dt);
+      if (this.timeUpTimer <= 0) {
+        this.phase = 'ended';
+        this._finishGame();
+      }
+      return;
+    }
+
+    // ===== playing =====
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    if (this.timeLeft <= 0) {
+      this.phase = 'timeup';
+      this.timeUpTimer = 1.35;
+      this.chain = [];
+      this.activePointerId = null;
+      this.pointerPos = null;
+      sound.playTimeUp();
+      return;
+    }
+
+    // フィーバータイマー
+    if (this.isFever) {
+      this.feverTimeLeft -= dt;
+      if (this.feverTimeLeft <= 0) {
+        this.isFever = false;
+        this.feverTimeLeft = 0;
+        sound.playFeverEnd();
+      }
+    }
+
+    // ランクゲージ自然減少
+    const decayBase = 0.058 + (this.rank - 1) * 0.013;
+    const decayMult = this.isFever && this.myMonster.skill.type === 'slow_decay'
+      ? (this.myMonster.skill.value || 0.35)
+      : 1.0;
+    this.rankGauge -= decayBase * decayMult * dt;
+    if (this.rankGauge <= 0) {
+      if (this.rank > 1) {
+        this.rank--;
+        this.rankGauge = 0.72;
+      } else {
+        this.rankGauge = 0;
+      }
+    }
+
+    // ドラポンカプセル出現
+    if (!this.capsuleSpawned && this.timeLeft <= this.capsuleSpawnTime) {
+      const col = 1 + Math.floor(Math.random() * (GRID - 2));
+      const cell = this.grid[0]?.[col];
+      if (cell && !cell.bombType && cell.state === 'idle') {
+        cell.isCapsule = true;
+        cell.id = '__capsule__';
+        cell.scale = 1.35;
+        this.capsuleSpawned = true;
+      }
+    }
+
+    // 連鎖ボム誘爆キュー
+    for (let i = this.pendingBombs.length - 1; i >= 0; i--) {
+      this.pendingBombs[i].delay -= dt;
+      if (this.pendingBombs[i].delay <= 0) {
+        const b = this.pendingBombs.splice(i, 1)[0];
+        this._detonateBomb(b.r, b.c);
+      }
+    }
+
+    this._updateCellsAndGravity(dt);
+    this._updateEffects(dt);
+
+    // 盤面完全静止時の詰みチェック
+    if (this.pendingBombs.length === 0 && this.chain.length === 0 && !this._hasAnyPlayableMove()) {
+      this._ensurePlayableMatch();
+    }
+  }
+
+  _updateCellsAndGravity(dt) {
+    // 消去中アニメ更新
+    let needGravity = false;
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = this.grid[r][c];
+        if (!cell) {
+          needGravity = true;
+          continue;
+        }
+        if (cell.state === 'clearing') {
+          cell.clearTimer += dt;
+          const p = Math.min(1, cell.clearTimer / CLEAR_DURATION);
+          cell.scale = 1 + p * 0.25;
+          cell.alpha = 1 - p;
+          if (cell.clearTimer >= CLEAR_DURATION) {
+            this.grid[r][c] = null;
+            needGravity = true;
+          }
+        } else if (cell.state === 'idle') {
+          if (cell.scale > 1.001) {
+            cell.scale = 1 + (cell.scale - 1) * Math.max(0, 1 - dt * 12);
+          } else {
+            cell.scale = 1;
+          }
+          if (cell.bounce > 0.01) {
+            cell.bounce *= Math.max(0, 1 - dt * 16);
+          }
+        }
+      }
+    }
+
+    // 列ごとに落下詰め & 上端から補充
+    if (needGravity) {
+      for (let c = 0; c < GRID; c++) {
+        let writeRow = GRID - 1;
+        for (let r = GRID - 1; r >= 0; r--) {
+          const cell = this.grid[r][c];
+          if (cell !== null) {
+            if (writeRow !== r) {
+              this.grid[writeRow][c] = cell;
+              this.grid[r][c] = null;
+              if (cell.state === 'idle') {
+                cell.state = 'falling';
+                cell.vy = Math.max(cell.vy || 0, 80);
+              }
+            }
+            writeRow--;
+          }
+        }
+        let spawnIdx = 1;
+        for (let r = writeRow; r >= 0; r--) {
+          this.grid[r][c] = {
+            id: this._randomPieceId(),
+            bombType: null,
+            isCapsule: false,
+            state: 'falling',
+            y: this.boardY - spawnIdx * this.cellSize * 0.95,
+            vy: 160,
+            clearTimer: 0,
+            scale: 1,
+            alpha: 1,
+            bounce: 0,
+          };
+          spawnIdx++;
+        }
+      }
+    }
+
+    // 落下物理更新
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = this.grid[r][c];
+        if (!cell || cell.state !== 'falling') continue;
+        const targetY = this._rowToY(r);
+        cell.vy += GRAVITY * dt;
+        cell.y += cell.vy * dt;
+        if (cell.y >= targetY) {
+          cell.y = targetY;
+          cell.vy = 0;
+          cell.state = 'idle';
+          cell.bounce = 0.14;
+        }
+      }
+    }
+  }
+
+  _updateEffects(dt) {
+    // パーティクル
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 420 * dt;
+      if (p.life >= p.maxLife) this.particles.splice(i, 1);
+    }
+
+    // 衝撃波
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const s = this.shockwaves[i];
+      s.life += dt;
+      if (s.life >= s.maxLife) this.shockwaves.splice(i, 1);
+    }
+
+    // オーブ飛行（フィーバーゲージ／カプセル）
+    for (let i = this.orbs.length - 1; i >= 0; i--) {
+      const o = this.orbs[i];
+      o.t += dt / o.dur;
+      if (o.t >= 1) {
+        this.orbs.splice(i, 1);
+        if (o.kind === 'fever' && this.phase === 'playing' && !this.isFever) {
+          this.feverCharge = Math.min(FEVER_TARGET_ORBS, this.feverCharge + 1);
+          if (this.feverCharge >= FEVER_TARGET_ORBS) {
+            this._triggerFever();
+          }
+        }
+      }
+    }
+
+    // ポップアップ
+    for (let i = this.popups.length - 1; i >= 0; i--) {
+      const p = this.popups[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) this.popups.splice(i, 1);
+    }
+  }
+
+  _finishGame() {
+    const levelBonusPct = getLevelBonusPct(this.myMonster, this.myLevel);
+    const itemBonusPct = this.items.scoreWing ? 10 : 0;
+    const recommendBonusPct = this.items.recommend ? 5 : 0;
+    const baseScore = this.score;
+    const totalMult = 1 + (levelBonusPct + itemBonusPct + recommendBonusPct) / 100;
+    const finalScore = Math.round(baseScore * totalMult);
+
+    this.onGameOver({
+      myId: this.myId,
+      myLevel: this.myLevel,
+      baseScore,
+      finalScore,
+      levelBonusPct,
+      itemBonusPct,
+      recommendBonusPct,
+      maxRank: this.maxRank,
+      clearedTotal: this.clearedTotal,
+      maxChain: this.maxChain,
+      bombsUsed: this.bombsUsed,
+      feverCount: this.feverCount,
+      capsuleCollected: this.capsuleCollected,
+      boardPool: this.boardPool.slice(),
+    });
+  }
+
+  // ===== 描画 =====
+  _render() {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.scale(this.dpr, this.dpr);
+
+    // マイクロシェイク
+    if (this.shake > 0.2) {
+      const sx = (Math.random() - 0.5) * this.shake * 2;
+      const sy = (Math.random() - 0.5) * this.shake * 2;
+      ctx.translate(sx, sy);
+    }
+
+    this._renderBackground(ctx);
+    this._renderHeader(ctx);
+    this._renderBoard(ctx);
+    this._renderTraceLine(ctx);
+    this._renderEffects(ctx);
+    this._renderFooter(ctx);
+    this._renderOverlays(ctx);
+
+    ctx.restore();
+  }
+
+  _renderBackground(ctx) {
+    // 通常時: 赤ピンクの菱形カジノ壁
+    if (this._diamondPattern) {
+      ctx.fillStyle = this._diamondPattern;
+      ctx.fillRect(0, 0, this.w, this.h);
+    } else {
+      ctx.fillStyle = '#c81d4c';
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+
+    // 上部と下部の柔らかなビネット
+    const vg = ctx.createLinearGradient(0, 0, 0, this.h);
+    vg.addColorStop(0, 'rgba(60, 0, 22, 0.28)');
+    vg.addColorStop(0.5, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(30, 0, 12, 0.45)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, this.w, this.h);
+
+    // 下部の石レンガ風床
+    const floorY = this.h - 46;
+    ctx.fillStyle = '#3b3745';
+    ctx.fillRect(0, floorY, this.w, 46);
+    ctx.fillStyle = '#524d5e';
+    for (let x = 0; x < this.w; x += 48) {
+      ctx.fillRect(x + 2, floorY + 2, 44, 19);
+      ctx.fillRect(x - 22, floorY + 24, 44, 19);
+    }
+
+    // FEVER時: 宇宙パープル・スポットライト・星をクロスフェード
+    if (this.feverBlend > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = this.feverBlend;
+      const fg = ctx.createLinearGradient(0, 0, 0, this.h);
+      fg.addColorStop(0, '#1e1058');
+      fg.addColorStop(0.45, '#591e94');
+      fg.addColorStop(0.85, '#3b1578');
+      fg.addColorStop(1, '#180d3d');
+      ctx.fillStyle = fg;
+      ctx.fillRect(0, 0, this.w, this.h);
+
+      // スポットライトビーム
+      const beamAlpha = 0.17 + Math.sin(this.elapsed * 4) * 0.05;
+      for (let i = 0; i < 3; i++) {
+        const bx = this.w * (0.2 + i * 0.3) + Math.sin(this.elapsed * 1.4 + i) * 28;
+        const bg = ctx.createLinearGradient(bx, 0, bx, this.h * 0.65);
+        bg.addColorStop(0, `rgba(180, 235, 255, ${beamAlpha})`);
+        bg.addColorStop(1, 'rgba(180, 235, 255, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.moveTo(bx - 16, 0);
+        ctx.lineTo(bx + 16, 0);
+        ctx.lineTo(bx + 90, this.h * 0.65);
+        ctx.lineTo(bx - 90, this.h * 0.65);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // きらめく星
+      for (const s of this.stars) {
+        const tw = 0.35 + 0.65 * Math.abs(Math.sin(this.elapsed * s.speed + s.phase));
+        ctx.fillStyle = `rgba(255, 248, 200, ${tw})`;
+        ctx.beginPath();
+        ctx.arc(s.x * this.w, s.y * this.h, s.size * (0.7 + tw * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  _renderHeader(ctx) {
+    const cx = this.w / 2;
+    const bx = this.boardX;
+    const bw = this.boardSize;
+    const panelBottom = this.boardY - 12;
+
+    // 黄金アーチ装飾
+    ctx.save();
+    const archTop = Math.max(36, this.boardY - 150);
+    ctx.beginPath();
+    ctx.ellipse(cx, panelBottom - 20, bw * 0.48, Math.max(58, panelBottom - archTop - 10), 0, Math.PI, 0);
+    const ag = ctx.createLinearGradient(cx, archTop, cx, panelBottom);
+    ag.addColorStop(0, this.feverBlend > 0.3 ? '#8858ff' : '#851034');
+    ag.addColorStop(1, this.feverBlend > 0.3 ? '#2c1866' : '#4a081d');
+    ctx.fillStyle = ag;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = this.feverBlend > 0.3 ? '#ffe878' : '#f0c050';
+    ctx.stroke();
+
+    // FEVERロゴ or スライム金装飾
+    if (this.feverBlend > 0.25) {
+      ctx.save();
+      ctx.globalAlpha = this.feverBlend;
+      const feverY = Math.max(52, this.boardY - 128);
+      ctx.font = `900 ${Math.round(clamp(this.boardSize * 0.14, 38, 54))}px "Arial Black", "Hiragino Kaku Gothic ProN", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const fg = ctx.createLinearGradient(cx - 100, feverY - 22, cx + 100, feverY + 22);
+      fg.addColorStop(0, '#5ee7ff');
+      fg.addColorStop(0.35, '#ffffff');
+      fg.addColorStop(0.7, '#ff9be8');
+      fg.addColorStop(1, '#ffe44d');
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#3b1078';
+      ctx.lineJoin = 'round';
+      ctx.strokeText('FEVER', cx, feverY);
+      ctx.fillStyle = fg;
+      ctx.fillText('FEVER', cx, feverY);
+      ctx.restore();
+    } else {
+      // 通常時: 黄金のスライム冠フィニアル
+      const fy = Math.max(50, this.boardY - 128);
+      ctx.fillStyle = '#f5c654';
+      ctx.strokeStyle = '#5c3800';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, fy - 18);
+      ctx.bezierCurveTo(cx + 8, fy - 6, cx + 22, fy, cx + 20, fy + 10);
+      ctx.quadraticCurveTo(cx, fy + 18, cx - 20, fy + 10);
+      ctx.bezierCurveTo(cx - 22, fy, cx - 8, fy - 6, cx, fy - 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // SCORE ラベル & 数値
+    const scoreY = this.boardY - 88;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 12px "Hiragino Kaku Gothic ProN", sans-serif';
+    ctx.fillStyle = '#ffe299';
+    ctx.fillText('SCORE', cx, scoreY - 16);
+
+    ctx.font = '900 28px "Arial Black", "Hiragino Kaku Gothic ProN", sans-serif';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#1c0f24';
+    ctx.strokeText(this.score.toLocaleString(), cx, scoreY + 6);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(this.score.toLocaleString(), cx, scoreY + 6);
+
+    // 左: 残り時間タイマー（円形）
+    const tx = bx + 26;
+    const ty = this.boardY - 46;
+    const tr = 24;
+    const urgent = this.timeLeft <= 10 && this.phase === 'playing';
+    ctx.beginPath();
+    ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+    ctx.fillStyle = '#1c1026';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = urgent ? '#ff4a5e' : '#f0c050';
+    ctx.stroke();
+
+    // 残り時間リング
+    const frac = clamp(this.timeLeft / this.totalTime, 0, 1);
+    ctx.beginPath();
+    ctx.arc(tx, ty, tr - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+    ctx.strokeStyle = urgent ? '#ff334b' : '#58e8ff';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    const secDisplay = Math.ceil(this.timeLeft);
+    const pulse = urgent ? 1 + Math.sin(this.elapsed * 14) * 0.1 : 1;
+    ctx.save();
+    ctx.translate(tx, ty + 1);
+    ctx.scale(pulse, pulse);
+    ctx.font = '900 21px "Arial Black", sans-serif';
+    ctx.fillStyle = urgent ? '#ff4d61' : '#ffffff';
+    ctx.fillText(String(secDisplay), 0, 0);
+    ctx.restore();
+
+    // 中央: スコアランクゲージ
+    const gx = bx + 62;
+    const gw = bw - 124;
+    const gh = 34;
+    const gy = this.boardY - 63;
+
+    ctx.beginPath();
+    ctx.roundRect(gx, gy, gw, gh, 17);
+    ctx.fillStyle = '#1c1630';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#f0c050';
+    ctx.stroke();
+
+    // ゲージバー
+    const innerX = gx + 6;
+    const innerY = gy + 7;
+    const innerW = gw - 62;
+    const innerH = gh - 14;
+    ctx.beginPath();
+    ctx.roundRect(innerX, innerY, innerW, innerH, 10);
+    ctx.fillStyle = '#0f0c1c';
+    ctx.fill();
+
+    const fillW = Math.max(0, innerW * clamp(this.rankGauge, 0, 1));
+    if (fillW > 2) {
+      const pair = RANK_COLORS[Math.min(this.rank - 1, RANK_COLORS.length - 1)];
+      const rg = ctx.createLinearGradient(innerX, innerY, innerX + fillW, innerY);
+      rg.addColorStop(0, pair[0]);
+      rg.addColorStop(1, pair[1]);
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(innerX, innerY, fillW, innerH, 10);
+      ctx.fillStyle = rg;
+      ctx.fill();
+      ctx.clip();
+      // 斜めストライプ光沢
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      const off = (this.elapsed * 32) % 16;
+      for (let sx = innerX - 16 + off; sx < innerX + fillW + 16; sx += 16) {
+        ctx.beginPath();
+        ctx.moveTo(sx, innerY + innerH);
+        ctx.lineTo(sx + 8, innerY);
+        ctx.lineTo(sx + 13, innerY);
+        ctx.lineTo(sx + 5, innerY + innerH);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Rank表示
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#dcd4f5';
+    ctx.font = '700 9px sans-serif';
+    ctx.fillText('Rank', gx + gw - 28, gy + 11);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 18px "Arial Black", sans-serif';
+    ctx.fillText(String(this.rank), gx + gw - 28, gy + 24);
+
+    // 右: ポーズボタン
+    const pb = this.pauseBtn;
+    ctx.beginPath();
+    ctx.arc(pb.x, pb.y, pb.r, 0, Math.PI * 2);
+    const pbg = ctx.createLinearGradient(pb.x, pb.y - pb.r, pb.x, pb.y + pb.r);
+    pbg.addColorStop(0, '#ffe078');
+    pbg.addColorStop(1, '#c98812');
+    ctx.fillStyle = pbg;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#3b2400';
+    ctx.stroke();
+
+    ctx.fillStyle = '#3b2400';
+    ctx.fillRect(pb.x - 6, pb.y - 8, 4.5, 16);
+    ctx.fillRect(pb.x + 1.5, pb.y - 8, 4.5, 16);
+
+    ctx.restore();
+  }
+
+  _renderBoard(ctx) {
+    const x = this.boardX;
+    const y = this.boardY;
+    const s = this.boardSize;
+
+    ctx.save();
+    // 黄金ダブルフレーム
+    ctx.beginPath();
+    ctx.roundRect(x - 7, y - 7, s + 14, s + 14, 18);
+    const fg = ctx.createLinearGradient(x, y - 7, x, y + s + 7);
+    fg.addColorStop(0, '#ffe896');
+    fg.addColorStop(0.5, '#d49a26');
+    fg.addColorStop(1, '#9c6212');
+    ctx.fillStyle = fg;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#3d1e00';
+    ctx.stroke();
+
+    // 盤面背景（深いダークネイビー: 全モンスターが鮮やかに浮く）
+    ctx.beginPath();
+    ctx.roundRect(x, y, s, s, 12);
+    ctx.fillStyle = '#151228';
+    ctx.fill();
+    ctx.clip();
+
+    // 微細な市松セルガイド
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        if ((r + c) % 2 === 0) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+          ctx.fillRect(x + c * this.cellSize, y + r * this.cellSize, this.cellSize, this.cellSize);
+        }
+      }
+    }
+
+    // なぞり中セル集合（強調用）
+    const chainSet = new Set(this.chain.map((p) => `${p.r},${p.c}`));
+    const drawSize = this.cellSize * 0.94;
+
+    // ドラけし描画
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = this.grid[r]?.[c];
+        if (!cell) continue;
+
+        const cx = this._colToX(c);
+        const cy = cell.state === 'idle' ? this._rowToY(r) : cell.y;
+        const selected = chainSet.has(`${r},${c}`);
+        const bounceScaleX = 1 + cell.bounce * 0.8;
+        const bounceScaleY = 1 - cell.bounce * 0.7;
+        const selScale = selected ? 1.1 : 1.0;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.globalAlpha = cell.alpha ?? 1;
+        ctx.scale(cell.scale * selScale * bounceScaleX, cell.scale * selScale * bounceScaleY);
+
+        if (selected) {
+          // 選択中発光バックライト
+          const tier = this._calcBombTier(this.chain.length);
+          ctx.shadowColor = tier >= 2 ? '#ff6a2b' : tier === 1 ? '#4dff88' : '#5ce1ff';
+          ctx.shadowBlur = 16;
+        }
+
+        if (cell.isCapsule) {
+          drawCapsule(ctx, 0, 0, drawSize, this.elapsed);
+        } else {
+          const sprite = getSpriteCanvas(cell.id);
+          ctx.drawImage(sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+          if (cell.bombType) {
+            drawBombOverlay(ctx, 0, 0, drawSize, cell.bombType, this.elapsed);
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  _renderTraceLine(ctx) {
+    if (this.chain.length === 0) return;
+    const tier = this._calcBombTier(this.chain.length);
+    const lineColor = tier >= 2 ? '#ff6a2b' : tier === 1 ? '#4dff88' : '#5ce1ff';
+    const glowColor = tier >= 2 ? '#ff3c00' : tier === 1 ? '#00e65c' : '#00b7ff';
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // 軌跡線
+    ctx.beginPath();
+    this.chain.forEach((p, idx) => {
+      const px = this._colToX(p.c);
+      const py = this._rowToY(p.r);
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    if (this.pointerPos) {
+      ctx.lineTo(this.pointerPos.x, this.pointerPos.y);
+    }
+
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 14;
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 10;
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    // 各ノードの白い輪
+    for (const p of this.chain) {
+      const px = this._colToX(p.c);
+      const py = this._rowToY(p.r);
+      ctx.beginPath();
+      ctx.arc(px, py, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = glowColor;
+      ctx.stroke();
+    }
+
+    // 指先/先頭付近にチェーン数バッジ
+    if (this.chain.length >= 2) {
+      const last = this.chain[this.chain.length - 1];
+      const bx = this._colToX(last.c);
+      const by = this._rowToY(last.r) - this.cellSize * 0.62;
+      ctx.font = '900 18px "Arial Black", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#1c1028';
+      ctx.strokeText(String(this.chain.length), bx, by);
+      ctx.fillStyle = lineColor;
+      ctx.fillText(String(this.chain.length), bx, by);
+    }
+
+    ctx.restore();
+  }
+
+  _renderFooter(ctx) {
+    const fc = this.feverCenter;
+
+    ctx.save();
+    // フィーバーメダリオン台座
+    ctx.beginPath();
+    ctx.arc(fc.x, fc.y, fc.r + 12, 0, Math.PI * 2);
+    ctx.fillStyle = '#1d122e';
+    ctx.fill();
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = this.isFever ? '#ffe675' : '#f0c050';
+    ctx.stroke();
+
+    // 虹色アークゲージ
+    const progress = this.isFever
+      ? clamp(this.feverTimeLeft / Math.max(1, this.feverDuration), 0, 1)
+      : clamp(this.feverCharge / FEVER_TARGET_ORBS, 0, 1);
+
+    const startA = -Math.PI / 2;
+    ctx.beginPath();
+    ctx.arc(fc.x, fc.y, fc.r + 6, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 9;
+    ctx.stroke();
+
+    if (progress > 0.005) {
+      const rg = ctx.createConicGradient ? ctx.createConicGradient(startA, fc.x, fc.y) : null;
+      if (rg) {
+        rg.addColorStop(0, '#5ee7ff');
+        rg.addColorStop(0.25, '#68ff84');
+        rg.addColorStop(0.5, '#ffe44d');
+        rg.addColorStop(0.75, '#ff72d8');
+        rg.addColorStop(1, '#5ee7ff');
+        ctx.strokeStyle = rg;
+      } else {
+        ctx.strokeStyle = this.isFever ? '#ffe44d' : '#ff72d8';
+      }
+      ctx.beginPath();
+      ctx.arc(fc.x, fc.y, fc.r + 6, startA, startA + Math.PI * 2 * progress);
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+
+    // 中央のマイドラけしアイコン
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(fc.x, fc.y, fc.r - 1, 0, Math.PI * 2);
+    ctx.clip();
+    const bg = ctx.createRadialGradient(fc.x, fc.y - 10, 4, fc.x, fc.y, fc.r);
+    bg.addColorStop(0, this.isFever ? '#ff9ee8' : '#7a2c40');
+    bg.addColorStop(1, this.isFever ? '#471880' : '#300f1c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(fc.x - fc.r, fc.y - fc.r, fc.r * 2, fc.r * 2);
+    const sprite = getSpriteCanvas(this.myId);
+    const iconSize = fc.r * 1.82;
+    ctx.drawImage(sprite, fc.x - iconSize / 2, fc.y - iconSize / 2, iconSize, iconSize);
+    ctx.restore();
+
+    // FEVERテキストバッジ
+    ctx.font = '900 11px "Arial Black", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const labelText = this.isFever ? `${Math.ceil(this.feverTimeLeft)}s` : 'FEVER';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#1c1028';
+    ctx.strokeText(labelText, fc.x, fc.y + fc.r + 12);
+    ctx.fillStyle = this.isFever ? '#ffe866' : '#ffffff';
+    ctx.fillText(labelText, fc.x, fc.y + fc.r + 12);
+
+    // 左下: ドラポンカプセル獲得バッジ
+    const ch = this.capsuleHud;
+    ctx.beginPath();
+    ctx.arc(ch.x, ch.y, ch.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(20, 14, 34, 0.72)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = this.capsuleCollected ? '#ffd838' : 'rgba(255,255,255,0.25)';
+    ctx.stroke();
+    if (this.capsuleCollected) {
+      drawCapsule(ctx, ch.x, ch.y, ch.r * 2.1, this.elapsed);
+    } else {
+      ctx.globalAlpha = 0.35;
+      drawCapsule(ctx, ch.x, ch.y, ch.r * 1.8, 0);
+    }
+
+    ctx.restore();
+  }
+
+  _renderEffects(ctx) {
+    // 衝撃波
+    for (const s of this.shockwaves) {
+      const p = s.life / s.maxLife;
+      const r = s.r + (s.maxR - s.r) * (1 - Math.pow(1 - p, 3));
+      ctx.save();
+      ctx.globalAlpha = (1 - p) * 0.85;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = Math.max(2, 10 * (1 - p));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // オーブ飛行
+    for (const o of this.orbs) {
+      const t = clamp(o.t, 0, 1);
+      const u = 1 - t;
+      const x = u * u * o.sx + 2 * u * t * o.cx + t * t * o.tx;
+      const y = u * u * o.sy + 2 * u * t * o.cy + t * t * o.ty;
+      ctx.save();
+      ctx.shadowColor = o.color;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, o.kind === 'capsule' ? 9 : 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = o.color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // パーティクル
+    for (const p of this.particles) {
+      const alpha = 1 - p.life / p.maxLife;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * alpha, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // ポップアップテキスト
+    for (const p of this.popups) {
+      const t = p.life / p.maxLife;
+      const popScale = t < 0.16 ? easeOutBack(t / 0.16) * p.scale : p.scale * (1 - Math.max(0, (t - 0.7) / 0.3) * 0.25);
+      const alpha = t < 0.72 ? 1 : 1 - (t - 0.72) / 0.28;
+      const py = p.y - t * (p.kind === 'fever' ? 18 : 34);
+
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.translate(p.x, py);
+      ctx.scale(popScale, popScale);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      if (p.sub) {
+        ctx.font = '900 18px "Hiragino Kaku Gothic ProN", sans-serif';
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = p.kind === 'crit' ? '#9e1c00' : '#1c1028';
+        ctx.lineJoin = 'round';
+        ctx.strokeText(p.sub, 0, -22);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.sub, 0, -22);
+      }
+
+      ctx.font = p.kind === 'fever'
+        ? '900 42px "Arial Black", sans-serif'
+        : '900 22px "Arial Black", "Hiragino Kaku Gothic ProN", sans-serif';
+      ctx.lineWidth = p.kind === 'fever' ? 8 : 5.5;
+      ctx.strokeStyle = '#1c0f28';
+      ctx.lineJoin = 'round';
+      ctx.strokeText(p.text, 0, 0);
+      ctx.fillStyle = p.kind === 'fever' ? '#ffe866' : '#ffffff';
+      ctx.fillText(p.text, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  _renderOverlays(ctx) {
+    const cx = this.boardX + this.boardSize / 2;
+    const cy = this.boardY + this.boardSize / 2;
+
+    if (this.phase === 'countdown') {
+      const n = Math.max(1, Math.ceil(this.countdownTimer / 0.66));
+      const frac = (this.countdownTimer % 0.66) / 0.66;
+      const s = 0.85 + Math.sin(frac * Math.PI) * 0.45;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 92px "Arial Black", sans-serif';
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = '#4a1c00';
+      ctx.lineJoin = 'round';
+      ctx.strokeText(String(n), 0, 0);
+      const ng = ctx.createLinearGradient(0, -45, 0, 45);
+      ng.addColorStop(0, '#fff27a');
+      ng.addColorStop(1, '#ff7314');
+      ctx.fillStyle = ng;
+      ctx.fillText(String(n), 0, 0);
+      ctx.restore();
+    } else if (this.phase === 'timeup') {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const pop = easeOutBack(Math.min(1, (1.35 - this.timeUpTimer) / 0.25));
+      ctx.scale(pop, pop);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 44px "Hiragino Kaku Gothic ProN", "Arial Black", sans-serif';
+      ctx.lineWidth = 11;
+      ctx.strokeStyle = '#0e286e';
+      ctx.lineJoin = 'round';
+      ctx.strokeText('タイムアップ!', 0, 0);
+      const tg = ctx.createLinearGradient(0, -24, 0, 24);
+      tg.addColorStop(0, '#ffffff');
+      tg.addColorStop(1, '#68d4ff');
+      ctx.fillStyle = tg;
+      ctx.fillText('タイムアップ!', 0, 0);
+      ctx.restore();
+    }
+  }
+}
+
+// ===== js/app.js =====
+// なぞり ドラけし！ アプリ制御 & UIバインディング
+
+
+
+
+const STORAGE_KEY = 'dorakeshi_state_v1';
+
+function loadSavedState() {
+  const defaults = {
+    myId: 'orc',
+    levels: Object.fromEntries(MONSTERS.map((m) => [m.id, m.defaultLv])),
+    items: { timePlus: false, scoreWing: false, recommend: true },
+    highScore: 0,
+  };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    return {
+      myId: parsed.myId && MONSTERS.some((m) => m.id === parsed.myId) ? parsed.myId : 'orc',
+      levels: { ...defaults.levels, ...(parsed.levels || {}) },
+      items: { ...defaults.items, ...(parsed.items || {}) },
+      highScore: Number(parsed.highScore) || 0,
+    };
+  } catch (_) {
+    return defaults;
+  }
+}
+
+const state = loadSavedState();
+let zukanTempId = state.myId;
+let zukanSortDesc = true;
+let resultAnimRaf = 0;
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (_) {}
+}
+
+// ===== DOM参照 =====
+const screens = {
+  lobby: document.getElementById('screen-lobby'),
+  zukan: document.getElementById('screen-zukan'),
+  game: document.getElementById('screen-game'),
+  result: document.getElementById('screen-result'),
+};
+
+const overlayPause = document.getElementById('overlay-pause');
+const canvas = document.getElementById('game-canvas');
+
+const engine = new DorakeshiEngine(canvas, {
+  onPauseRequest() {
+    overlayPause.hidden = false;
+  },
+  onGameOver(result) {
+    showResult(result);
+  },
+});
+
+function showScreen(name) {
+  Object.entries(screens).forEach(([k, el]) => {
+    el.classList.toggle('is-active', k === name);
+  });
+}
+
+// ===== ロビー描画 =====
+function renderLobby() {
+  const m = getMonster(state.myId);
+  const lv = state.levels[m.id] ?? m.defaultLv;
+  const bonusPct = getLevelBonusPct(m, lv);
+
+  const frame = document.getElementById('lobby-my-frame');
+  frame.className = `monster-slot ${getRarityFrameClass(m.rarity)}`;
+  document.getElementById('lobby-my-rarity').textContent = `★${m.rarity}`;
+  document.getElementById('lobby-my-recommend').style.display = m.isRecommend ? '' : 'none';
+  document.getElementById('lobby-my-img').src = getSpriteDataURL(m.id);
+  document.getElementById('lobby-my-lv').textContent = `Lv${lv}`;
+  document.getElementById('lobby-my-name').textContent = m.name;
+
+  document.getElementById('lobby-bonus-pct').textContent = `スコア +${bonusPct.toFixed(2)}%`;
+  document.getElementById('input-lv-slider').value = String(lv);
+  document.getElementById('lobby-skill-text').textContent = m.skill.text;
+
+  const poolBox = document.getElementById('lobby-pool-badge');
+  const poolDesc = document.getElementById('lobby-pool-desc');
+  if (m.id === 'orc') {
+    poolBox.classList.add('is-orc');
+    poolDesc.textContent = `オーク ＋ 指定${ORC_BOARD_POOL.length}種からランダム4体（計5種）`;
+  } else {
+    poolBox.classList.remove('is-orc');
+    poolDesc.textContent = `${m.name} ＋ 全${MONSTERS.length - 1}種から完全ランダム4体（計5種）`;
+  }
+
+  // どうぐボタン反映
+  setItemBtn('item-time', state.items.timePlus);
+  setItemBtn('item-wing', state.items.scoreWing);
+  setItemBtn('item-rec', state.items.recommend);
+
+  document.getElementById('lobby-highscore').textContent = state.highScore.toLocaleString();
+  document.getElementById('btn-mute').textContent = sound.muted ? '🔇' : '🔊';
+}
+
+function setItemBtn(id, on) {
+  const el = document.getElementById(id);
+  el.classList.toggle('is-on', on);
+  el.setAttribute('aria-pressed', on ? 'true' : 'false');
+}
+
+// ===== ドラけしずかん描画 =====
+function renderZukan() {
+  renderZukanPreview();
+
+  const sorted = MONSTERS.slice().sort((a, b) => {
+    if (a.rarity !== b.rarity) return zukanSortDesc ? b.rarity - a.rarity : a.rarity - b.rarity;
+    return MONSTERS.indexOf(a) - MONSTERS.indexOf(b);
+  });
+
+  const grid = document.getElementById('zukan-grid');
+  grid.innerHTML = '';
+
+  const frag = document.createDocumentFragment();
+  for (const m of sorted) {
+    const lv = state.levels[m.id] ?? m.defaultLv;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `monster-slot ${getRarityFrameClass(m.rarity)}${m.id === zukanTempId ? ' is-selected' : ''}`;
+    btn.dataset.id = m.id;
+    btn.innerHTML = `
+      <span class="rarity-tag">★${m.rarity}</span>
+      ${m.isRecommend ? '<span class="recommend-pill">今のオススメ!</span>' : ''}
+      <img alt="${m.name}" src="${getSpriteDataURL(m.id)}" />
+      <span class="lv-tag">Lv${lv}</span>
+      <span class="name-tag">${m.name}</span>
+    `;
+    btn.addEventListener('click', () => {
+      sound.playClick();
+      zukanTempId = m.id;
+      grid.querySelectorAll('.monster-slot').forEach((el) => {
+        el.classList.toggle('is-selected', el.dataset.id === zukanTempId);
+      });
+      renderZukanPreview();
+    });
+    frag.appendChild(btn);
+  }
+  grid.appendChild(frag);
+  document.getElementById('zukan-count').textContent = `${MONSTERS.length} / ${MONSTERS.length}`;
+  document.getElementById('btn-zukan-sort').textContent = zukanSortDesc ? 'レアリティ ↓' : 'レアリティ ↑';
+}
+
+function renderZukanPreview() {
+  const m = getMonster(zukanTempId);
+  const lv = state.levels[m.id] ?? m.defaultLv;
+  const bonusPct = getLevelBonusPct(m, lv);
+
+  const frame = document.getElementById('zukan-preview-frame');
+  frame.className = `monster-slot ${getRarityFrameClass(m.rarity)}`;
+  document.getElementById('zukan-preview-rarity').textContent = `★${m.rarity}`;
+  document.getElementById('zukan-preview-img').src = getSpriteDataURL(m.id);
+  document.getElementById('zukan-preview-lv').textContent = `Lv${lv}`;
+  document.getElementById('zukan-preview-name').textContent = m.name;
+  document.getElementById('zukan-preview-bonus').textContent = `スコア +${bonusPct.toFixed(2)}%`;
+  document.getElementById('zukan-preview-skill').textContent = m.skill.text;
+  document.getElementById('zukan-preview-rule').textContent =
+    m.id === 'orc'
+      ? `盤面: オーク専用${ORC_BOARD_POOL.length}種から4体＋オーク`
+      : `盤面: 全${MONSTERS.length - 1}種から完全ランダム4体＋${m.name}`;
+}
+
+// ===== ゲーム開始 =====
+function startGame() {
+  sound.playClick();
+  overlayPause.hidden = true;
+  showScreen('game');
+  const lv = state.levels[state.myId] ?? getMonster(state.myId).defaultLv;
+  engine.start({
+    myId: state.myId,
+    myLevel: lv,
+    items: state.items,
+  });
+}
+
+// ===== リザルト画面（段階カウントアップ演出） =====
+function showResult(result) {
+  showScreen('result');
+
+  const m = getMonster(result.myId);
+  document.getElementById('result-my-img').src = getSpriteDataURL(m.id);
+  document.getElementById('result-bonus-item').textContent = result.itemBonusPct > 0 ? `+${result.itemBonusPct}%` : '-';
+  document.getElementById('result-bonus-lv').textContent = `+${result.levelBonusPct.toFixed(2)}%`;
+  document.getElementById('result-bonus-rec').textContent = result.recommendBonusPct > 0 ? `+${result.recommendBonusPct}%` : '-';
+
+  const isNewRecord = result.finalScore > state.highScore;
+  if (isNewRecord) {
+    state.highScore = result.finalScore;
+    saveState();
+  }
+  document.getElementById('result-new-record').hidden = !isNewRecord;
+  document.getElementById('result-highscore').textContent = state.highScore.toLocaleString();
+  document.getElementById('result-cleared').textContent = `${result.clearedTotal}こ`;
+  document.getElementById('result-chain-rank').textContent = `${result.maxChain}こ / Rank ${result.maxRank}`;
+  document.getElementById('result-fever-bomb').textContent = `${result.feverCount}回 / ${result.bombsUsed}回`;
+  document.getElementById('result-capsule').textContent = result.capsuleCollected ? '獲得!' : '未獲得';
+
+  const poolWrap = document.getElementById('result-pool-icons');
+  poolWrap.innerHTML = '';
+  for (const id of result.boardPool) {
+    const img = document.createElement('img');
+    img.src = getSpriteDataURL(id);
+    img.alt = getMonster(id).name;
+    img.title = getMonster(id).name;
+    poolWrap.appendChild(img);
+  }
+
+  // スコアカウントアップ（ベース→ボーナス適用後）
+  if (resultAnimRaf) cancelAnimationFrame(resultAnimRaf);
+  const valEl = document.getElementById('result-score-value');
+  const startAt = performance.now();
+  const baseDur = 450;
+  const totalDur = 1150;
+
+  const animate = (now) => {
+    const elapsed = now - startAt;
+    let display = result.finalScore;
+    if (elapsed < baseDur) {
+      const p = elapsed / baseDur;
+      display = Math.round(result.baseScore * (1 - Math.pow(1 - p, 3)));
+    } else if (elapsed < totalDur) {
+      const p = (elapsed - baseDur) / (totalDur - baseDur);
+      display = Math.round(result.baseScore + (result.finalScore - result.baseScore) * (1 - Math.pow(1 - p, 3)));
+    }
+    valEl.textContent = display.toLocaleString();
+    if (elapsed < totalDur) {
+      resultAnimRaf = requestAnimationFrame(animate);
+    }
+  };
+  resultAnimRaf = requestAnimationFrame(animate);
+}
+
+// ===== イベント登録 =====
+document.getElementById('btn-mute').addEventListener('click', () => {
+  sound.toggleMute();
+  sound.playClick();
+  document.getElementById('btn-mute').textContent = sound.muted ? '🔇' : '🔊';
+});
+
+document.getElementById('btn-open-zukan').addEventListener('click', () => {
+  sound.playClick();
+  zukanTempId = state.myId;
+  renderZukan();
+  showScreen('zukan');
+});
+document.getElementById('lobby-my-frame').addEventListener('click', () => {
+  sound.playClick();
+  zukanTempId = state.myId;
+  renderZukan();
+  showScreen('zukan');
+});
+
+document.getElementById('input-lv-slider').addEventListener('input', (e) => {
+  state.levels[state.myId] = Number(e.target.value);
+  saveState();
+  renderLobby();
+});
+document.getElementById('btn-lv-minus').addEventListener('click', () => {
+  const cur = state.levels[state.myId] ?? getMonster(state.myId).defaultLv;
+  state.levels[state.myId] = Math.max(1, cur - 1);
+  saveState();
+  sound.playClick();
+  renderLobby();
+});
+document.getElementById('btn-lv-plus').addEventListener('click', () => {
+  const cur = state.levels[state.myId] ?? getMonster(state.myId).defaultLv;
+  state.levels[state.myId] = Math.min(99, cur + 1);
+  saveState();
+  sound.playClick();
+  renderLobby();
+});
+
+document.getElementById('item-time').addEventListener('click', () => {
+  sound.playClick();
+  state.items.timePlus = !state.items.timePlus;
+  saveState();
+  renderLobby();
+});
+document.getElementById('item-wing').addEventListener('click', () => {
+  sound.playClick();
+  state.items.scoreWing = !state.items.scoreWing;
+  saveState();
+  renderLobby();
+});
+document.getElementById('item-rec').addEventListener('click', () => {
+  sound.playClick();
+  state.items.recommend = !state.items.recommend;
+  saveState();
+  renderLobby();
+});
+
+document.getElementById('btn-start').addEventListener('click', startGame);
+
+// ずかんボタン
+document.getElementById('btn-zukan-back').addEventListener('click', () => {
+  sound.playClick();
+  showScreen('lobby');
+});
+document.getElementById('btn-zukan-confirm').addEventListener('click', () => {
+  sound.playClick();
+  state.myId = zukanTempId;
+  saveState();
+  renderLobby();
+  showScreen('lobby');
+});
+document.getElementById('btn-zukan-sort').addEventListener('click', () => {
+  sound.playClick();
+  zukanSortDesc = !zukanSortDesc;
+  renderZukan();
+});
+
+// ポーズボタン
+document.getElementById('btn-resume').addEventListener('click', () => {
+  sound.playClick();
+  overlayPause.hidden = true;
+  engine.resume();
+});
+document.getElementById('btn-pause-retry').addEventListener('click', () => {
+  startGame();
+});
+document.getElementById('btn-pause-quit').addEventListener('click', () => {
+  sound.playClick();
+  overlayPause.hidden = true;
+  engine.stop();
+  renderLobby();
+  showScreen('lobby');
+});
+
+// リザルトボタン
+document.getElementById('btn-result-quit').addEventListener('click', () => {
+  sound.playClick();
+  renderLobby();
+  showScreen('lobby');
+});
+document.getElementById('btn-result-retry').addEventListener('click', () => {
+  startGame();
+});
+
+// バックグラウンド復帰時の自動ポーズ
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (engine.phase === 'playing' || engine.phase === 'countdown')) {
+    engine.pause();
+    overlayPause.hidden = false;
+  }
+});
+
+// 検証用読み取り専用デバッグフック
+window.__DORAKESHI_DEBUG__ = {
+  getState: () => engine.getDebugState(),
+  getRosterSize: () => MONSTERS.length,
+  pickBoard: (id) => pickBoardMonsters(id),
+  orcPool: ORC_BOARD_POOL.slice(),
+};
+
+renderLobby();
+
+})();
+  </script>
+</body>
+</html>
