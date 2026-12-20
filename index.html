@@ -192,10 +192,10 @@ body {
 }
 
 .monster-slot img {
-  width: 68px;
-  height: 68px;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
-  margin-top: -4px;
+  margin-top: -5px;
   pointer-events: none;
 }
 
@@ -595,8 +595,8 @@ body {
 }
 
 .zukan-grid .monster-slot img {
-  width: 78%;
-  height: 78%;
+  width: 84%;
+  height: 84%;
 }
 
 .zukan-grid .monster-slot.is-selected {
@@ -1960,8 +1960,8 @@ class SoundEngine {
 const sound = new SoundEngine();
 
 // ===== js/sprites.js =====
-// 全38種ドラけし 高精細オフスクリーンベクタースプライト生成
-// 盤面(#151228)での瞬時識別性を最優先に、色相・明度・シルエット・アウトラインを厳密に差別化
+// 全38種ドラけし 高精細オフスクリーンベクタースプライト（本家ドラけし風・ぷっくり大型化・高色差版）
+// 160x160 キャンバスに約86〜92%の大きさで描き、7x7盤面(#151228)で隙間なく視認性抜群に表示
 
 const SIZE = 160;
 const spriteCache = new Map();
@@ -1977,7 +1977,7 @@ function ellipse(ctx, x, y, rx, ry, rot = 0) {
   ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
 }
 
-function drawGloss(ctx, x, y, rx, ry, alpha = 0.38, rot = -0.35) {
+function drawGloss(ctx, x, y, rx, ry, alpha = 0.42, rot = -0.35) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.fillStyle = '#ffffff';
@@ -1986,7 +1986,18 @@ function drawGloss(ctx, x, y, rx, ry, alpha = 0.38, rot = -0.35) {
   ctx.restore();
 }
 
-function fillStroke(ctx, fill, stroke = '#1c1428', lw = 7) {
+function drawBottomShade(ctx, cx, cy, rx, ry, color = 'rgba(0,0,0,0.20)') {
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + ry * 0.16, rx * 0.92, ry * 0.84, 0, 0.08 * Math.PI, 0.92 * Math.PI);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(8, ry * 0.22);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+}
+
+function fillStroke(ctx, fill, stroke = '#221628', lw = 6.8) {
   if (fill) {
     ctx.fillStyle = fill;
     ctx.fill();
@@ -2000,8 +2011,7 @@ function fillStroke(ctx, fill, stroke = '#1c1428', lw = 7) {
   }
 }
 
-// 暗色系モンスター用：盤面背景から確実に浮かび上がらせる発光リム下地
-function drawRimAura(ctx, color = 'rgba(205, 215, 250, 0.5)', blur = 10) {
+function drawRimAura(ctx, color = 'rgba(205, 215, 255, 0.72)', blur = 11) {
   ctx.save();
   ctx.shadowColor = color;
   ctx.shadowBlur = blur;
@@ -2009,257 +2019,277 @@ function drawRimAura(ctx, color = 'rgba(205, 215, 250, 0.5)', blur = 10) {
   ctx.restore();
 }
 
-// 共通の小さな白目＋黒瞳
-function drawEye(ctx, x, y, rx, ry, px = 0, py = 0, pr = null, pupilColor = '#1c1428') {
+function drawEye(ctx, x, y, rx, ry, px = 0, py = 0, pr = null, pupilColor = '#1b1224', strokeW = 4.5) {
   ellipse(ctx, x, y, rx, ry);
-  fillStroke(ctx, '#ffffff', '#1c1428', 4.5);
-  const r = pr ?? Math.min(rx, ry) * 0.55;
+  fillStroke(ctx, '#ffffff', '#221628', strokeW);
+  const r = pr ?? Math.min(rx, ry) * 0.54;
   ctx.fillStyle = pupilColor;
-  ellipse(ctx, x + px, y + py, r, r * 1.05);
+  ellipse(ctx, x + px, y + py, r, r * 1.06);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ellipse(ctx, x + px - r * 0.28, y + py - r * 0.3, Math.max(1.8, r * 0.32), Math.max(1.8, r * 0.32));
+  ellipse(ctx, x + px - r * 0.28, y + py - r * 0.3, Math.max(1.8, r * 0.34), Math.max(1.8, r * 0.34));
   ctx.fill();
 }
 
-// ===== 各モンスター描画関数 (中心 ≈ 80, 82) =====
+// ===== 各モンスター描画関数（キャンバス86〜92%充填・本家準拠の色差とシルエット） =====
 const DRAWERS = {
-  // --- オーク (デフォルトマイドラけし / 温かみのある黄金茶＋ピンク鼻＋白い牙) ---
+  // --- 1. オーク (本家準拠：斜め左向きのぷっくり黄金茶いのしし＋大きなピンク鼻＋白牙) ---
   orc(ctx) {
-    // 頭上たてがみ・耳
-    ellipse(ctx, 42, 44, 15, 22, -0.55);
-    fillStroke(ctx, '#a86426', '#1c1428', 7);
-    ellipse(ctx, 44, 46, 8, 12, -0.55);
+    // 後ろ側の耳
+    ellipse(ctx, 118, 36, 17, 26, 0.52);
+    fillStroke(ctx, '#8f521e', '#221628', 6.5);
+    ellipse(ctx, 116, 39, 9, 15, 0.52);
     ctx.fillStyle = '#f29eb3';
     ctx.fill();
 
-    ellipse(ctx, 118, 44, 15, 22, 0.55);
-    fillStroke(ctx, '#a86426', '#1c1428', 7);
-    ellipse(ctx, 116, 46, 8, 12, 0.55);
-    ctx.fillStyle = '#f29eb3';
+    // 手前側の耳
+    ellipse(ctx, 46, 34, 18, 28, -0.5);
+    fillStroke(ctx, '#a86529', '#221628', 6.5);
+    ellipse(ctx, 48, 38, 10, 16, -0.5);
+    ctx.fillStyle = '#ff9eb5';
     ctx.fill();
 
-    // とさか毛
+    // 逆立つ茶色のたてがみ
     ctx.beginPath();
-    ctx.moveTo(64, 34);
-    ctx.lineTo(74, 16);
-    ctx.lineTo(84, 28);
-    ctx.lineTo(94, 18);
-    ctx.lineTo(100, 36);
+    ctx.moveTo(56, 34);
+    ctx.lineTo(66, 10);
+    ctx.lineTo(78, 26);
+    ctx.lineTo(90, 9);
+    ctx.lineTo(99, 25);
+    ctx.lineTo(114, 16);
+    ctx.lineTo(116, 40);
     ctx.closePath();
-    fillStroke(ctx, '#8f4f1c', '#1c1428', 6.5);
+    fillStroke(ctx, '#7d4116', '#221628', 6.2);
 
-    // 顔本体
-    const g = ctx.createLinearGradient(80, 26, 80, 140);
-    g.addColorStop(0, '#dc9b4e');
-    g.addColorStop(0.6, '#c27b32');
-    g.addColorStop(1, '#8c511d');
-    ellipse(ctx, 80, 84, 54, 50);
-    fillStroke(ctx, g, '#1c1428', 8);
+    // 頭本体（ぷっくり黄金オーカー）
+    const g = ctx.createRadialGradient(62, 62, 12, 82, 88, 78);
+    g.addColorStop(0, '#eba858');
+    g.addColorStop(0.55, '#c97e31');
+    g.addColorStop(1, '#8c4e18');
+    ellipse(ctx, 82, 86, 65, 59);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    // おでこハイライト
-    drawGloss(ctx, 64, 48, 22, 10, 0.28, -0.25);
+    // 下顎のクリーム明るい毛
+    ctx.beginPath();
+    ctx.moveTo(30, 102);
+    ctx.bezierCurveTo(46, 144, 118, 144, 134, 102);
+    ctx.bezierCurveTo(106, 118, 56, 118, 30, 102);
+    ctx.closePath();
+    ctx.fillStyle = '#f0cba0';
+    ctx.fill();
 
-    // 眉（怒り眉で凛々しく）
-    ctx.strokeStyle = '#5a300e';
+    // おでこ毛並みライン
+    ctx.beginPath();
+    ctx.moveTo(50, 42);
+    ctx.quadraticCurveTo(80, 32, 112, 46);
+    ctx.strokeStyle = 'rgba(255,232,190,0.45)';
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(46, 62);
-    ctx.lineTo(70, 71);
-    ctx.moveTo(114, 62);
-    ctx.lineTo(90, 71);
     ctx.stroke();
 
-    // 目
-    drawEye(ctx, 60, 76, 10, 10, 1, 1, 5.2);
-    drawEye(ctx, 100, 76, 10, 10, -1, 1, 5.2);
+    // 鋭い白い目＋怒り眉（斜め左向き）
+    drawEye(ctx, 50, 74, 12, 11, -1.5, 1.5, 5.8, '#221628', 4.5);
+    drawEye(ctx, 98, 74, 13, 12, -1.5, 1.5, 6.2, '#221628', 4.5);
 
-    // 大きな白い牙
+    ctx.strokeStyle = '#522809';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(48, 106);
-    ctx.lineTo(40, 88);
-    ctx.lineTo(60, 102);
+    ctx.moveTo(34, 58);
+    ctx.lineTo(64, 68);
+    ctx.moveTo(116, 56);
+    ctx.lineTo(84, 68);
+    ctx.stroke();
+
+    // 大きな白い牙（両側）
+    ctx.beginPath();
+    ctx.moveTo(32, 106);
+    ctx.lineTo(22, 82);
+    ctx.lineTo(48, 102);
     ctx.closePath();
-    fillStroke(ctx, '#ffffff', '#1c1428', 5);
+    fillStroke(ctx, '#ffffff', '#221628', 5.5);
 
     ctx.beginPath();
-    ctx.moveTo(112, 106);
-    ctx.lineTo(120, 88);
-    ctx.lineTo(100, 102);
+    ctx.moveTo(102, 108);
+    ctx.lineTo(120, 82);
+    ctx.lineTo(116, 112);
     ctx.closePath();
-    fillStroke(ctx, '#ffffff', '#1c1428', 5);
+    fillStroke(ctx, '#ffffff', '#221628', 5.5);
 
-    // ピンクの豚鼻（識別アイコン！）
-    const ng = ctx.createLinearGradient(80, 88, 80, 124);
-    ng.addColorStop(0, '#ffb8c9');
-    ng.addColorStop(1, '#ef7d99');
-    ellipse(ctx, 80, 105, 25, 17);
-    fillStroke(ctx, ng, '#1c1428', 6.5);
-    // 鼻の穴
-    ctx.fillStyle = '#591e2e';
-    ellipse(ctx, 70, 105, 5, 7, -0.15);
+    // 大きなピンクの豚鼻（左寄り立体）
+    const ng = ctx.createRadialGradient(60, 96, 4, 68, 106, 36);
+    ng.addColorStop(0, '#ffc4d2');
+    ng.addColorStop(0.65, '#f58ca6');
+    ng.addColorStop(1, '#d65e7e');
+    ellipse(ctx, 68, 106, 31, 22, -0.06);
+    fillStroke(ctx, ng, '#221628', 6.5);
+    ctx.fillStyle = '#4f1828';
+    ellipse(ctx, 55, 106, 6, 8.5, -0.15);
     ctx.fill();
-    ellipse(ctx, 90, 105, 5, 7, 0.15);
+    ellipse(ctx, 80, 106, 6, 8.5, 0.12);
     ctx.fill();
-    drawGloss(ctx, 73, 96, 8, 3.5, 0.55, -0.15);
+    drawGloss(ctx, 58, 95, 11, 4.5, 0.62, -0.18);
+    drawGloss(ctx, 88, 44, 22, 9, 0.24, -0.15);
   },
 
-  // --- スライム (鮮やかなスカイシアン) ---
+  // --- 2. スライム (鮮やかなスカイシアン水色) ---
   slime(ctx) {
-    const g = ctx.createRadialGradient(64, 62, 10, 80, 88, 66);
-    g.addColorStop(0, '#5ce0ff');
-    g.addColorStop(0.55, '#1fa8ff');
-    g.addColorStop(1, '#0c68c9');
+    const g = ctx.createRadialGradient(60, 62, 10, 80, 94, 78);
+    g.addColorStop(0, '#72e8ff');
+    g.addColorStop(0.48, '#20b2ff');
+    g.addColorStop(1, '#086cd4');
 
     ctx.beginPath();
-    ctx.moveTo(80, 20);
-    ctx.bezierCurveTo(92, 46, 134, 60, 134, 98);
-    ctx.bezierCurveTo(134, 130, 108, 140, 80, 140);
-    ctx.bezierCurveTo(52, 140, 26, 130, 26, 98);
-    ctx.bezierCurveTo(26, 60, 68, 46, 80, 20);
+    ctx.moveTo(80, 10);
+    ctx.bezierCurveTo(96, 42, 146, 58, 146, 102);
+    ctx.bezierCurveTo(146, 138, 118, 150, 80, 150);
+    ctx.bezierCurveTo(42, 150, 14, 138, 14, 102);
+    ctx.bezierCurveTo(14, 58, 64, 42, 80, 10);
     ctx.closePath();
-    fillStroke(ctx, g, '#1c1428', 8);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    drawGloss(ctx, 56, 74, 15, 23, 0.42, 0.35);
+    drawGloss(ctx, 52, 74, 17, 27, 0.45, 0.34);
 
-    drawEye(ctx, 62, 92, 11.5, 11.5, 0, 0, 5.8);
-    drawEye(ctx, 98, 92, 11.5, 11.5, 0, 0, 5.8);
+    drawEye(ctx, 58, 94, 14, 14.5, 0, 0, 6.8, '#1b1224', 4.8);
+    drawEye(ctx, 102, 94, 14, 14.5, 0, 0, 6.8, '#1b1224', 4.8);
 
-    // 満面の赤いスマイル
+    // 本家の赤いにっこり口
     ctx.beginPath();
-    ctx.arc(80, 104, 24, 0.18 * Math.PI, 0.82 * Math.PI);
-    ctx.strokeStyle = '#ff4b4b';
-    ctx.lineWidth = 7;
+    ctx.arc(80, 104, 30, 0.16 * Math.PI, 0.84 * Math.PI);
+    ctx.strokeStyle = '#ff3b3b';
+    ctx.lineWidth = 8.5;
     ctx.lineCap = 'round';
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(80, 104, 24, 0.22 * Math.PI, 0.78 * Math.PI);
-    ctx.strokeStyle = '#1c1428';
-    ctx.lineWidth = 2.5;
+    ctx.arc(80, 104, 30, 0.2 * Math.PI, 0.8 * Math.PI);
+    ctx.strokeStyle = '#221628';
+    ctx.lineWidth = 2.6;
     ctx.stroke();
   },
 
-  // --- キングスライム (深いロイヤルブルー＋豪華な黄金王冠) ---
+  // --- 3. キングスライム (深いロイヤルブルー＋豪華な金の王冠) ---
   king_slime(ctx) {
-    const g = ctx.createRadialGradient(64, 72, 10, 80, 96, 68);
-    g.addColorStop(0, '#4d92ff');
-    g.addColorStop(0.55, '#195ee0');
-    g.addColorStop(1, '#0b3296');
+    const g = ctx.createRadialGradient(60, 74, 10, 80, 100, 78);
+    g.addColorStop(0, '#4f96ff');
+    g.addColorStop(0.5, '#185de0');
+    g.addColorStop(1, '#092e8f');
 
-    ellipse(ctx, 80, 94, 58, 46);
-    fillStroke(ctx, g, '#1c1428', 8);
-    drawGloss(ctx, 50, 74, 13, 20, 0.35, 0.35);
+    ellipse(ctx, 80, 99, 68, 51);
+    fillStroke(ctx, g, '#221628', 7.2);
+    drawGloss(ctx, 44, 78, 15, 22, 0.36, 0.38);
 
-    // 金の王冠
+    // 王冠内部の赤いベルベット
+    ellipse(ctx, 80, 44, 34, 20);
+    fillStroke(ctx, '#df2240', '#221628', 5.5);
+
+    // 大きな黄金の王冠
     ctx.beginPath();
-    ctx.moveTo(46, 54);
-    ctx.lineTo(38, 22);
-    ctx.lineTo(62, 38);
-    ctx.lineTo(80, 14);
-    ctx.lineTo(98, 38);
-    ctx.lineTo(122, 22);
-    ctx.lineTo(114, 54);
+    ctx.moveTo(38, 58);
+    ctx.lineTo(30, 22);
+    ctx.lineTo(58, 38);
+    ctx.lineTo(80, 10);
+    ctx.lineTo(102, 38);
+    ctx.lineTo(130, 22);
+    ctx.lineTo(122, 58);
+    ctx.quadraticCurveTo(80, 68, 38, 58);
     ctx.closePath();
-    const cg = ctx.createLinearGradient(80, 14, 80, 56);
-    cg.addColorStop(0, '#fff078');
-    cg.addColorStop(1, '#e89e12');
-    fillStroke(ctx, cg, '#1c1428', 6.5);
+    const cg = ctx.createLinearGradient(80, 10, 80, 64);
+    cg.addColorStop(0, '#fff27d');
+    cg.addColorStop(0.6, '#f5b822');
+    cg.addColorStop(1, '#c97e08');
+    fillStroke(ctx, cg, '#221628', 6.5);
 
-    // 王冠の赤い宝石
-    ellipse(ctx, 80, 40, 8, 9);
-    fillStroke(ctx, '#ff2e4c', '#1c1428', 4);
-    ellipse(ctx, 54, 43, 5, 6);
-    fillStroke(ctx, '#38f0ff', '#1c1428', 3.5);
-    ellipse(ctx, 106, 43, 5, 6);
-    fillStroke(ctx, '#38f0ff', '#1c1428', 3.5);
+    // 宝石（赤・シアン）
+    ellipse(ctx, 80, 42, 9, 10);
+    fillStroke(ctx, '#ff2644', '#221628', 4);
+    ellipse(ctx, 52, 46, 6, 7);
+    fillStroke(ctx, '#38f0ff', '#221628', 3.5);
+    ellipse(ctx, 108, 46, 6, 7);
+    fillStroke(ctx, '#38f0ff', '#221628', 3.5);
 
-    drawEye(ctx, 60, 88, 12, 12, 0, 1, 6);
-    drawEye(ctx, 100, 88, 12, 12, 0, 1, 6);
+    drawEye(ctx, 56, 94, 14, 14, 0, 1, 6.6);
+    drawEye(ctx, 104, 94, 14, 14, 0, 1, 6.6);
 
     ctx.beginPath();
-    ctx.arc(80, 100, 26, 0.16 * Math.PI, 0.84 * Math.PI);
-    ctx.strokeStyle = '#ff4b4b';
+    ctx.arc(80, 104, 32, 0.14 * Math.PI, 0.86 * Math.PI);
+    ctx.strokeStyle = '#ff4040';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  },
+
+  // --- 4. バブルスライム (低い平べったいネオンライム水たまり＋大きな泡3つ) ---
+  bubble_slime(ctx) {
+    // 頭上・両脇のぷっくり大きな泡
+    ellipse(ctx, 30, 74, 19, 17);
+    fillStroke(ctx, '#7dff3d', '#221628', 6);
+    ellipse(ctx, 108, 52, 21, 18);
+    fillStroke(ctx, '#8cff4f', '#221628', 6);
+    ellipse(ctx, 134, 78, 20, 17);
+    fillStroke(ctx, '#7dff3d', '#221628', 6);
+
+    const g = ctx.createRadialGradient(60, 86, 8, 80, 114, 78);
+    g.addColorStop(0, '#aeff60');
+    g.addColorStop(0.5, '#58eb1c');
+    g.addColorStop(1, '#1d9608');
+
+    // 平たく横長の溶けたスライムシルエット（高さより幅がずっと広い）
+    ctx.beginPath();
+    ctx.moveTo(8, 128);
+    ctx.bezierCurveTo(8, 76, 42, 64, 80, 66);
+    ctx.bezierCurveTo(118, 64, 152, 76, 152, 128);
+    ctx.bezierCurveTo(152, 146, 126, 152, 80, 152);
+    ctx.bezierCurveTo(34, 152, 8, 146, 8, 128);
+    ctx.closePath();
+    fillStroke(ctx, g, '#221628', 7.2);
+
+    drawGloss(ctx, 50, 84, 24, 10, 0.48, -0.22);
+    ellipse(ctx, 104, 45, 8, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fill();
+    ellipse(ctx, 25, 68, 6, 4);
+    ctx.fill();
+
+    drawEye(ctx, 60, 102, 13.5, 13.5, 0, 0, 6.2);
+    drawEye(ctx, 102, 102, 13.5, 13.5, 0, 0, 6.2);
+
+    ctx.beginPath();
+    ctx.arc(81, 116, 28, 0.14 * Math.PI, 0.86 * Math.PI);
+    ctx.strokeStyle = '#ff3838';
     ctx.lineWidth = 8;
     ctx.lineCap = 'round';
     ctx.stroke();
   },
 
-  // --- バブルスライム (鮮烈なネオンライムグリーン) ---
-  bubble_slime(ctx) {
-    // 頭の上のぽこぽこ泡
-    ellipse(ctx, 42, 68, 15, 13);
-    fillStroke(ctx, '#58ea28', '#1c1428', 6.5);
-    ellipse(ctx, 118, 66, 17, 14);
-    fillStroke(ctx, '#58ea28', '#1c1428', 6.5);
-    ellipse(ctx, 96, 52, 14, 12);
-    fillStroke(ctx, '#6ff23f', '#1c1428', 6.5);
-
-    const g = ctx.createRadialGradient(64, 72, 10, 80, 96, 68);
-    g.addColorStop(0, '#8cff47');
-    g.addColorStop(0.55, '#48dc1c');
-    g.addColorStop(1, '#1d8f0c');
-
-    ctx.beginPath();
-    ctx.moveTo(22, 116);
-    ctx.bezierCurveTo(22, 66, 52, 48, 80, 50);
-    ctx.bezierCurveTo(108, 48, 138, 66, 138, 116);
-    ctx.bezierCurveTo(138, 134, 118, 140, 80, 140);
-    ctx.bezierCurveTo(42, 140, 22, 134, 22, 116);
-    ctx.closePath();
-    fillStroke(ctx, g, '#1c1428', 8);
-
-    drawGloss(ctx, 58, 68, 18, 10, 0.4, -0.3);
-
-    drawEye(ctx, 64, 86, 10.5, 10.5, 0, 0, 5.2);
-    drawEye(ctx, 98, 86, 10.5, 10.5, 0, 0, 5.2);
-
-    ctx.beginPath();
-    ctx.arc(81, 100, 22, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.strokeStyle = '#ff4b4b';
-    ctx.lineWidth = 6.5;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
-    // 左端の泡ハイライト
-    ellipse(ctx, 116, 62, 6, 5);
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.fill();
-  },
-
-  // --- カンダタ (深みエメラルドグリーン＋白い寄り目覆面、口なし) ---
+  // --- 5. カンダタ (鮮やかな深エメラルドグリーン＋白い寄り目・口なし覆面) ---
   kandata(ctx) {
-    // 頭の上の小さな紐結び
-    ctx.beginPath();
-    ctx.moveTo(72, 34);
-    ctx.lineTo(66, 22);
-    ctx.lineTo(80, 30);
-    ctx.lineTo(94, 22);
-    ctx.lineTo(88, 34);
-    ctx.closePath();
-    fillStroke(ctx, '#16852c', '#1c1428', 5.5);
+    // 両側の小さな耳膨らみ
+    ellipse(ctx, 20, 84, 11, 16);
+    fillStroke(ctx, '#179131', '#221628', 6);
+    ellipse(ctx, 140, 84, 11, 16);
+    fillStroke(ctx, '#179131', '#221628', 6);
 
-    const g = ctx.createRadialGradient(64, 62, 10, 80, 88, 64);
-    g.addColorStop(0, '#36c953');
-    g.addColorStop(0.6, '#1a9e37');
-    g.addColorStop(1, '#0d6321');
-    ellipse(ctx, 80, 86, 56, 52);
-    fillStroke(ctx, g, '#1c1428', 8);
+    const g = ctx.createRadialGradient(58, 56, 12, 80, 86, 78);
+    g.addColorStop(0, '#38d458');
+    g.addColorStop(0.55, '#19a337');
+    g.addColorStop(1, '#0b6620');
+    ellipse(ctx, 80, 84, 65, 64);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    drawGloss(ctx, 58, 52, 22, 11, 0.34, -0.35);
+    drawGloss(ctx, 56, 44, 26, 13, 0.36, -0.35);
 
-    // 特徴的な寄り目（真ん中ぴったり並ぶ白目）
-    drawEye(ctx, 68, 86, 12.5, 16, 3.5, 0, 5.5);
-    drawEye(ctx, 92, 86, 12.5, 16, -3.5, 0, 5.5);
+    // 特徴的な真ん中寄り白目
+    drawEye(ctx, 65, 84, 15, 20, 4, 0, 6.8);
+    drawEye(ctx, 95, 84, 15, 20, -4, 0, 6.8);
   },
 
-  // --- はしりとかげ (黄緑ボディ＋鮮やかなレモンイエロー顎＋背びれ) ---
+  // --- 6. はしりとかげ (明るいカナリア黄色主体＋黄緑の額＋燃える朱オレンジ背びれ) ---
   hashiritokage(ctx) {
-    // 背びれトゲ
+    // 大きな朱オレンジの背びれトゲ3本
     const spines = [
-      [54, 42, 42, 22, 68, 34],
-      [76, 36, 78, 16, 94, 34],
-      [98, 40, 112, 22, 114, 48],
+      [42, 44, 26, 8, 66, 30],
+      [70, 36, 76, 4, 98, 32],
+      [100, 40, 126, 10, 124, 52],
     ];
     for (const s of spines) {
       ctx.beginPath();
@@ -2267,117 +2297,124 @@ const DRAWERS = {
       ctx.lineTo(s[2], s[3]);
       ctx.lineTo(s[4], s[5]);
       ctx.closePath();
-      fillStroke(ctx, '#f77f00', '#1c1428', 5.5);
+      fillStroke(ctx, '#ff4e0a', '#221628', 6);
     }
 
-    // 頭本体（明るい黄緑）
-    const g = ctx.createLinearGradient(80, 30, 80, 138);
-    g.addColorStop(0, '#a8e838');
-    g.addColorStop(0.55, '#6ec41d');
-    g.addColorStop(1, '#418c0e');
-    ellipse(ctx, 80, 84, 54, 48);
-    fillStroke(ctx, g, '#1c1428', 8);
+    // ベース頭（明るいカナリアイエローが下半身55%以上を占める！）
+    const bg = ctx.createRadialGradient(58, 92, 12, 80, 96, 76);
+    bg.addColorStop(0, '#fff475');
+    bg.addColorStop(0.55, '#ffe02e');
+    bg.addColorStop(1, '#e89d0c');
+    ellipse(ctx, 80, 92, 66, 56);
+    fillStroke(ctx, bg, '#221628', 7.2);
 
-    // 鮮やかな黄色い下顎＆お腹
+    // 上部の黄緑クラウン帽部分のみ（バブルスライムやドラゴンと色差最大！）
     ctx.beginPath();
-    ctx.moveTo(30, 96);
-    ctx.bezierCurveTo(38, 136, 122, 136, 130, 96);
-    ctx.bezierCurveTo(106, 110, 54, 110, 30, 96);
+    ctx.moveTo(16, 84);
+    ctx.bezierCurveTo(22, 26, 138, 26, 144, 84);
+    ctx.quadraticCurveTo(80, 62, 16, 84);
     ctx.closePath();
-    fillStroke(ctx, '#ffe44d', '#1c1428', 6.5);
+    fillStroke(ctx, '#9be022', '#221628', 6);
 
-    drawGloss(ctx, 64, 50, 20, 9, 0.35, -0.3);
+    drawGloss(ctx, 58, 48, 22, 9, 0.38, -0.22);
 
-    // 目
-    drawEye(ctx, 64, 72, 13, 12, 3, 2, 5.5);
-    drawEye(ctx, 102, 72, 12, 11, -3, 2, 5);
+    // 可愛い大きな目
+    drawEye(ctx, 54, 72, 16, 14.5, 4, 2, 6.6);
+    drawEye(ctx, 106, 72, 15, 13.5, -3, 2, 6.2);
 
-    // 鼻の穴とニヤリ口
-    ctx.fillStyle = '#2c5e08';
-    ellipse(ctx, 56, 94, 3.2, 4);
+    // 鼻の穴とにっこり赤い口
+    ctx.fillStyle = '#8c5200';
+    ellipse(ctx, 46, 98, 4.2, 5.2);
     ctx.fill();
-    ellipse(ctx, 68, 94, 3.2, 4);
+    ellipse(ctx, 62, 98, 4.2, 5.2);
     ctx.fill();
 
     ctx.beginPath();
-    ctx.moveTo(46, 106);
-    ctx.quadraticCurveTo(82, 120, 116, 100);
-    ctx.strokeStyle = '#1c1428';
-    ctx.lineWidth = 5;
+    ctx.moveTo(30, 114);
+    ctx.quadraticCurveTo(82, 134, 132, 108);
+    ctx.strokeStyle = '#ff3814';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(30, 114);
+    ctx.quadraticCurveTo(82, 134, 132, 108);
+    ctx.strokeStyle = '#221628';
+    ctx.lineWidth = 2.8;
     ctx.stroke();
   },
 
-  // --- がいこつ (純白の頭蓋骨＋茶色の顎横影＋大きな黒目穴) ---
+  // --- 7. がいこつ (純白頭蓋骨＋大きな黒眼窩＋下角にわずかな茶色影) ---
   gaikotsu(ctx) {
-    // 両側の茶色い影の骨枠
-    ellipse(ctx, 80, 96, 52, 42);
-    fillStroke(ctx, '#996d4a', '#1c1428', 7);
+    // 両下側の茶色い首・顎影
+    ellipse(ctx, 80, 100, 62, 48);
+    fillStroke(ctx, '#8f6240', '#221628', 6.8);
 
-    // 頭蓋骨メイン（真っ白）
-    const g = ctx.createRadialGradient(72, 58, 12, 80, 82, 62);
+    // 真っ白のぷっくり頭蓋骨
+    const g = ctx.createRadialGradient(70, 50, 14, 80, 82, 74);
     g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.75, '#f0f1f6');
-    g.addColorStop(1, '#cdd1de');
+    g.addColorStop(0.76, '#f2f4f9');
+    g.addColorStop(1, '#ccd3e2');
     ctx.beginPath();
-    ctx.moveTo(32, 80);
-    ctx.bezierCurveTo(30, 32, 54, 22, 80, 22);
-    ctx.bezierCurveTo(106, 22, 130, 32, 128, 80);
-    ctx.bezierCurveTo(128, 98, 114, 106, 112, 118);
-    ctx.lineTo(108, 134);
-    ctx.lineTo(52, 134);
-    ctx.lineTo(48, 118);
-    ctx.bezierCurveTo(46, 106, 32, 98, 32, 80);
+    ctx.moveTo(20, 80);
+    ctx.bezierCurveTo(18, 22, 48, 12, 80, 12);
+    ctx.bezierCurveTo(112, 12, 142, 22, 140, 80);
+    ctx.bezierCurveTo(140, 104, 122, 114, 120, 126);
+    ctx.lineTo(116, 146);
+    ctx.lineTo(44, 146);
+    ctx.lineTo(40, 126);
+    ctx.bezierCurveTo(38, 114, 20, 104, 20, 80);
     ctx.closePath();
-    fillStroke(ctx, g, '#1c1428', 8);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    // おでこのヒビ
+    // おでこの小さなヒビ
     ctx.beginPath();
-    ctx.moveTo(92, 24);
-    ctx.lineTo(86, 38);
-    ctx.lineTo(94, 48);
+    ctx.moveTo(96, 14);
+    ctx.lineTo(88, 30);
+    ctx.lineTo(98, 42);
     ctx.strokeStyle = '#4e485c';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
     ctx.stroke();
 
     // 大きな眼窩
-    ellipse(ctx, 59, 76, 15, 16, 0.12);
-    fillStroke(ctx, '#20182b', '#1c1428', 4);
-    ellipse(ctx, 101, 76, 15, 16, -0.12);
-    fillStroke(ctx, '#20182b', '#1c1428', 4);
+    ellipse(ctx, 54, 76, 19, 20, 0.14);
+    fillStroke(ctx, '#1e1629', '#221628', 4.5);
+    ellipse(ctx, 106, 76, 19, 20, -0.14);
+    fillStroke(ctx, '#1e1629', '#221628', 4.5);
 
-    // 眼窩の小さな白い光
     ctx.fillStyle = '#ffffff';
-    ellipse(ctx, 55, 70, 3.5, 4.5);
+    ellipse(ctx, 48, 69, 4.5, 5.5);
     ctx.fill();
-    ellipse(ctx, 97, 70, 3.5, 4.5);
+    ellipse(ctx, 100, 69, 4.5, 5.5);
     ctx.fill();
 
-    // 鼻の穴（逆三角形）
+    // 鼻の穴
     ctx.beginPath();
-    ctx.moveTo(80, 86);
-    ctx.lineTo(72, 104);
-    ctx.lineTo(88, 104);
+    ctx.moveTo(80, 88);
+    ctx.lineTo(70, 108);
+    ctx.lineTo(90, 108);
     ctx.closePath();
-    ctx.fillStyle = '#20182b';
+    ctx.fillStyle = '#1e1629';
     ctx.fill();
 
-    // 歯
-    ctx.strokeStyle = '#1c1428';
-    ctx.lineWidth = 4.5;
+    // 歯グリッド
+    ctx.strokeStyle = '#221628';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.moveTo(52, 118);
-    ctx.lineTo(108, 118);
-    for (const tx of [66, 80, 94]) {
-      ctx.moveTo(tx, 109);
-      ctx.lineTo(tx, 130);
+    ctx.moveTo(46, 126);
+    ctx.lineTo(114, 126);
+    for (const tx of [62, 80, 98]) {
+      ctx.moveTo(tx, 114);
+      ctx.lineTo(tx, 142);
     }
     ctx.stroke();
-    drawGloss(ctx, 64, 42, 20, 9, 0.55, -0.25);
+    drawGloss(ctx, 60, 34, 24, 10, 0.55, -0.25);
   },
 
-  // --- イエティ (もこもこオフホワイト毛＋タン色の顔＋真っ赤なベロ) ---
+  // --- 8. イエティ (温かなベージュ羊毛＋濃いチョコ茶の顔＋特大真っ赤な舌) ---
   yeti(ctx) {
-    // ふわふわ外周（8つの雲こぶ）
+    // 大きな雲型ふわふわ外周（ももんじゃの純白と色温度を明確に分離：温ベージュ）
     ctx.beginPath();
     const cx = 80;
     const cy = 82;
@@ -2386,8 +2423,8 @@ const DRAWERS = {
       const a = (i / bumps) * Math.PI * 2;
       const a2 = ((i + 0.5) / bumps) * Math.PI * 2;
       const a3 = ((i + 1) / bumps) * Math.PI * 2;
-      const r1 = 51;
-      const r2 = 62;
+      const r1 = 60;
+      const r2 = 75;
       if (i === 0) ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
       ctx.quadraticCurveTo(
         cx + Math.cos(a2) * r2,
@@ -2397,833 +2434,865 @@ const DRAWERS = {
       );
     }
     ctx.closePath();
-    fillStroke(ctx, '#f2ece0', '#1c1428', 7.5);
+    const fg = ctx.createRadialGradient(66, 52, 14, 80, 86, 80);
+    fg.addColorStop(0, '#f7e7c8');
+    fg.addColorStop(0.68, '#e3c79b');
+    fg.addColorStop(1, '#c4a070');
+    fillStroke(ctx, fg, '#221628', 7.2);
 
-    // 内側の茶色い顔
-    ellipse(ctx, 80, 86, 36, 34);
-    fillStroke(ctx, '#8f6544', '#1c1428', 6);
+    // 濃いチョコレートブラウンの内側顔
+    ellipse(ctx, 80, 84, 46, 44);
+    fillStroke(ctx, '#7a4925', '#221628', 6.4);
 
-    // 目
-    drawEye(ctx, 66, 76, 10, 11, 2, 0, 5);
-    drawEye(ctx, 94, 76, 10, 11, -2, 0, 5);
+    // 丸い大きな白目
+    drawEye(ctx, 61, 70, 13, 13.5, 2, 1, 6.2);
+    drawEye(ctx, 99, 70, 13, 13.5, -2, 1, 6.2);
 
-    // 大きく出した真っ赤な舌（識別ポイント！）
+    // 特大真っ赤なベロ（ひと目でイエティと判別！）
     ctx.beginPath();
-    ctx.moveTo(58, 96);
-    ctx.lineTo(102, 96);
-    ctx.quadraticCurveTo(96, 128, 80, 128);
-    ctx.quadraticCurveTo(64, 128, 58, 96);
+    ctx.moveTo(46, 92);
+    ctx.lineTo(114, 92);
+    ctx.quadraticCurveTo(108, 146, 80, 146);
+    ctx.quadraticCurveTo(52, 146, 46, 92);
     ctx.closePath();
-    fillStroke(ctx, '#ef3040', '#1c1428', 5.5);
+    fillStroke(ctx, '#ff1f3b', '#221628', 6.2);
     ctx.beginPath();
-    ctx.moveTo(80, 98);
-    ctx.lineTo(80, 120);
-    ctx.strokeStyle = '#991826';
-    ctx.lineWidth = 3.5;
+    ctx.moveTo(80, 96);
+    ctx.lineTo(80, 134);
+    ctx.strokeStyle = '#9e0c20';
+    ctx.lineWidth = 4.5;
     ctx.stroke();
-    drawGloss(ctx, 62, 42, 16, 8, 0.5, -0.2);
+    drawGloss(ctx, 62, 32, 18, 8, 0.45, -0.2);
   },
 
-  // --- ももんじゃ (白まんじゅう＋紺色の冠＋明るいオレンジのくちばし) ---
+  // --- 9. ももんじゃ (クール雪白＋大きなロイヤルブルーの冠髪＆頬＋ワイド金オレンジくちばし) ---
   momonja(ctx) {
-    // 紺色の耳・とさか
+    // 大きな鮮やかなロイヤルブルーの耳・トゲ冠
     ctx.beginPath();
-    ctx.moveTo(46, 52);
-    ctx.lineTo(36, 26);
-    ctx.lineTo(64, 34);
-    ctx.lineTo(80, 16);
-    ctx.lineTo(96, 34);
-    ctx.lineTo(124, 26);
-    ctx.lineTo(114, 52);
+    ctx.moveTo(26, 62);
+    ctx.lineTo(14, 14);
+    ctx.lineTo(54, 28);
+    ctx.lineTo(80, 6);
+    ctx.lineTo(106, 28);
+    ctx.lineTo(146, 14);
+    ctx.lineTo(134, 62);
     ctx.closePath();
-    fillStroke(ctx, '#243a7d', '#1c1428', 7);
+    fillStroke(ctx, '#1c38b0', '#221628', 7);
 
-    // 白い丸ボディ
-    const g = ctx.createRadialGradient(72, 68, 12, 80, 88, 60);
+    // クール雪白の顔本体
+    const g = ctx.createRadialGradient(72, 66, 12, 80, 90, 72);
     g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.75, '#f0f3fc');
-    g.addColorStop(1, '#c4cce0');
-    ellipse(ctx, 80, 90, 52, 48);
-    fillStroke(ctx, g, '#1c1428', 8);
+    g.addColorStop(0.75, '#f2f6ff');
+    g.addColorStop(1, '#c8d6f0');
+    ellipse(ctx, 80, 92, 63, 56);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    // おでこの紺色ライン
+    // 額の深いブルーの太いM字バング
     ctx.beginPath();
-    ctx.moveTo(34, 68);
-    ctx.quadraticCurveTo(80, 40, 126, 68);
-    ctx.quadraticCurveTo(106, 58, 80, 62);
-    ctx.quadraticCurveTo(54, 58, 34, 68);
+    ctx.moveTo(18, 70);
+    ctx.quadraticCurveTo(80, 26, 142, 70);
+    ctx.quadraticCurveTo(112, 50, 80, 62);
+    ctx.quadraticCurveTo(48, 50, 18, 70);
     ctx.closePath();
-    ctx.fillStyle = '#243a7d';
+    ctx.fillStyle = '#1c38b0';
     ctx.fill();
 
-    // 紺色のほっぺ
-    ellipse(ctx, 40, 108, 12, 10);
-    fillStroke(ctx, '#243a7d', '#1c1428', 4);
-    ellipse(ctx, 120, 108, 12, 10);
-    fillStroke(ctx, '#243a7d', '#1c1428', 4);
+    // 大きなコバルトブルーの丸いほっぺ
+    ellipse(ctx, 26, 114, 18, 16);
+    fillStroke(ctx, '#264bd9', '#221628', 4.8);
+    ellipse(ctx, 134, 114, 18, 16);
+    fillStroke(ctx, '#264bd9', '#221628', 4.8);
 
-    // 丸目
-    drawEye(ctx, 60, 80, 11, 11, 1, 1, 5.5);
-    drawEye(ctx, 100, 80, 11, 11, -1, 1, 5.5);
+    drawEye(ctx, 56, 82, 13, 13, 1.5, 1, 6.2);
+    drawEye(ctx, 104, 82, 13, 13, -1.5, 1, 6.2);
 
-    // 明るいオレンジくちばし
+    // ワイドな金オレンジのアヒルくちばし＋赤い下口
     ctx.beginPath();
-    ctx.moveTo(56, 98);
-    ctx.quadraticCurveTo(80, 82, 104, 98);
-    ctx.quadraticCurveTo(80, 124, 56, 98);
+    ctx.moveTo(42, 104);
+    ctx.quadraticCurveTo(80, 82, 118, 104);
+    ctx.quadraticCurveTo(80, 140, 42, 104);
     ctx.closePath();
-    fillStroke(ctx, '#ff9f1a', '#1c1428', 6);
+    const bg = ctx.createLinearGradient(80, 90, 80, 134);
+    bg.addColorStop(0, '#ffc82b');
+    bg.addColorStop(1, '#ff8800');
+    fillStroke(ctx, bg, '#221628', 6.4);
     ctx.beginPath();
-    ctx.moveTo(58, 99);
-    ctx.quadraticCurveTo(80, 108, 102, 99);
-    ctx.strokeStyle = '#994700';
-    ctx.lineWidth = 4;
+    ctx.moveTo(46, 106);
+    ctx.quadraticCurveTo(80, 118, 114, 106);
+    ctx.strokeStyle = '#993d00';
+    ctx.lineWidth = 4.8;
     ctx.stroke();
   },
 
-  // --- ヘルコンドル (白い鷲＋巨大な黄金くちばし＋紫の襟) ---
+  // --- 10. ヘルコンドル (白い鷲頭＋巨大な黄金くちばし＋鮮やかな紫の襟) ---
   hell_condor(ctx) {
-    // 紫の襟首
+    // 紫の羽襟
     ctx.beginPath();
-    ctx.moveTo(32, 118);
-    ctx.quadraticCurveTo(80, 146, 128, 118);
-    ctx.lineTo(120, 96);
-    ctx.lineTo(40, 96);
+    ctx.moveTo(18, 122);
+    ctx.quadraticCurveTo(80, 158, 142, 122);
+    ctx.lineTo(132, 92);
+    ctx.lineTo(28, 92);
     ctx.closePath();
-    fillStroke(ctx, '#a636b8', '#1c1428', 7);
+    fillStroke(ctx, '#9e34c2', '#221628', 7);
 
     // 白い鷲の頭
-    const g = ctx.createRadialGradient(64, 56, 8, 80, 76, 56);
+    const g = ctx.createRadialGradient(58, 52, 10, 78, 76, 68);
     g.addColorStop(0, '#ffffff');
-    g.addColorStop(0.7, '#eef0f8');
-    g.addColorStop(1, '#c6ccde');
+    g.addColorStop(0.72, '#eff1f8');
+    g.addColorStop(1, '#c4cadc');
     ctx.beginPath();
-    ctx.moveTo(32, 92);
-    ctx.bezierCurveTo(28, 42, 54, 20, 86, 20);
-    ctx.bezierCurveTo(116, 20, 128, 42, 128, 72);
-    ctx.lineTo(124, 108);
-    ctx.lineTo(36, 108);
+    ctx.moveTo(20, 96);
+    ctx.bezierCurveTo(16, 36, 48, 12, 86, 12);
+    ctx.bezierCurveTo(122, 12, 136, 36, 136, 72);
+    ctx.lineTo(130, 114);
+    ctx.lineTo(26, 114);
     ctx.closePath();
-    fillStroke(ctx, g, '#1c1428', 8);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    // 大きく曲がった黄色いくちばし
+    // 大きく湾曲した黄色いくちばし
     ctx.beginPath();
-    ctx.moveTo(78, 74);
-    ctx.bezierCurveTo(124, 62, 142, 86, 134, 118);
-    ctx.bezierCurveTo(118, 104, 102, 112, 82, 110);
+    ctx.moveTo(76, 72);
+    ctx.bezierCurveTo(134, 58, 154, 88, 144, 128);
+    ctx.bezierCurveTo(124, 110, 104, 120, 80, 116);
     ctx.closePath();
-    fillStroke(ctx, '#ffd628', '#1c1428', 6.5);
+    fillStroke(ctx, '#ffd824', '#221628', 6.8);
     ctx.beginPath();
-    ctx.moveTo(82, 92);
-    ctx.quadraticCurveTo(112, 88, 130, 110);
-    ctx.strokeStyle = '#995e00';
-    ctx.lineWidth = 4;
+    ctx.moveTo(82, 94);
+    ctx.quadraticCurveTo(118, 90, 140, 118);
+    ctx.strokeStyle = '#995c00';
+    ctx.lineWidth = 4.5;
     ctx.stroke();
 
-    // 鋭い目
+    // 鋭い黄金の目
     ctx.beginPath();
-    ctx.moveTo(54, 58);
-    ctx.lineTo(86, 68);
-    ctx.lineTo(80, 80);
-    ctx.lineTo(54, 72);
+    ctx.moveTo(46, 54);
+    ctx.lineTo(88, 68);
+    ctx.lineTo(82, 82);
+    ctx.lineTo(46, 72);
     ctx.closePath();
-    fillStroke(ctx, '#ffd828', '#1c1428', 4.5);
-    ellipse(ctx, 72, 68, 5, 5);
-    ctx.fillStyle = '#1c1428';
+    fillStroke(ctx, '#ffd828', '#221628', 4.8);
+    ellipse(ctx, 70, 68, 6, 6);
+    ctx.fillStyle = '#221628';
     ctx.fill();
-    drawGloss(ctx, 58, 40, 18, 8, 0.5, -0.3);
+    drawGloss(ctx, 54, 34, 22, 9, 0.55, -0.3);
   },
 
-  // --- おおがらす (深いコバルトネイビー＋黄色い大きなくちばし) ---
+  // --- 11. おおがらす (深いコバルトブルー＋鋭く大きな黄金くちばし) ---
   oogarasu(ctx) {
-    // 頭上とさか羽毛
+    // とさか羽毛
     ctx.beginPath();
-    ctx.moveTo(48, 36);
-    ctx.lineTo(36, 20);
-    ctx.lineTo(66, 26);
-    ctx.lineTo(78, 14);
-    ctx.lineTo(92, 28);
+    ctx.moveTo(42, 34);
+    ctx.lineTo(26, 12);
+    ctx.lineTo(64, 22);
+    ctx.lineTo(80, 8);
+    ctx.lineTo(96, 26);
     ctx.closePath();
-    fillStroke(ctx, '#203da3', '#1c1428', 6.5);
+    fillStroke(ctx, '#1e3ca8', '#221628', 6.5);
 
-    const g = ctx.createRadialGradient(64, 62, 10, 80, 86, 60);
-    g.addColorStop(0, '#4468e8');
-    g.addColorStop(0.55, '#2645b8');
-    g.addColorStop(1, '#152875');
-    ellipse(ctx, 76, 86, 52, 48);
-    fillStroke(ctx, g, '#1c1428', 8);
+    const g = ctx.createRadialGradient(58, 60, 12, 74, 88, 72);
+    g.addColorStop(0, '#4c72f0');
+    g.addColorStop(0.55, '#294cc7');
+    g.addColorStop(1, '#142670');
+    ellipse(ctx, 72, 88, 62, 58);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    // 鋭いくちばし
+    // 大きな黄色いくちばし（右向き）
     ctx.beginPath();
-    ctx.moveTo(82, 74);
-    ctx.lineTo(142, 86);
-    ctx.lineTo(96, 118);
+    ctx.moveTo(80, 72);
+    ctx.lineTo(152, 88);
+    ctx.lineTo(96, 128);
     ctx.closePath();
-    fillStroke(ctx, '#ffd82b', '#1c1428', 6.5);
+    fillStroke(ctx, '#ffd826', '#221628', 6.8);
     ctx.beginPath();
-    ctx.moveTo(84, 92);
-    ctx.lineTo(132, 88);
-    ctx.strokeStyle = '#9e5d00';
-    ctx.lineWidth = 4;
+    ctx.moveTo(82, 94);
+    ctx.lineTo(140, 90);
+    ctx.strokeStyle = '#995c00';
+    ctx.lineWidth = 4.5;
     ctx.stroke();
 
     // 鋭い白い目
     ctx.beginPath();
-    ctx.moveTo(52, 62);
+    ctx.moveTo(42, 58);
     ctx.lineTo(84, 72);
-    ctx.quadraticCurveTo(68, 86, 52, 76);
+    ctx.quadraticCurveTo(64, 90, 42, 78);
     ctx.closePath();
-    fillStroke(ctx, '#ffffff', '#1c1428', 4.5);
-    ellipse(ctx, 69, 72, 4.8, 5);
-    ctx.fillStyle = '#1c1428';
+    fillStroke(ctx, '#ffffff', '#221628', 4.8);
+    ellipse(ctx, 64, 72, 5.8, 6);
+    ctx.fillStyle = '#221628';
     ctx.fill();
-    drawGloss(ctx, 56, 46, 18, 9, 0.35, -0.35);
+    drawGloss(ctx, 50, 44, 20, 10, 0.36, -0.35);
   },
 
-  // --- アンクルホーン (青い額＋鮮烈な赤い顔＋曲がった黒角) ---
+  // --- 12. アンクルホーン (鮮烈な赤い顔＋青い額＋大きな暗黒の羊角) ---
   ankle_horn(ctx) {
-    // 大きな羊角
+    // 大きな曲がった羊角
     ctx.beginPath();
-    ctx.moveTo(42, 54);
-    ctx.bezierCurveTo(14, 30, 32, 8, 66, 28);
-    ctx.lineTo(54, 48);
+    ctx.moveTo(38, 56);
+    ctx.bezierCurveTo(6, 26, 28, 4, 68, 26);
+    ctx.lineTo(54, 50);
     ctx.closePath();
-    fillStroke(ctx, '#47364e', '#1c1428', 7);
+    fillStroke(ctx, '#42354a', '#221628', 6.8);
 
     ctx.beginPath();
-    ctx.moveTo(118, 54);
-    ctx.bezierCurveTo(146, 30, 128, 8, 94, 28);
-    ctx.lineTo(106, 48);
+    ctx.moveTo(122, 56);
+    ctx.bezierCurveTo(154, 26, 132, 4, 92, 26);
+    ctx.lineTo(106, 50);
     ctx.closePath();
-    fillStroke(ctx, '#47364e', '#1c1428', 7);
+    fillStroke(ctx, '#42354a', '#221628', 6.8);
 
-    // 青い顔上部ベース
-    ellipse(ctx, 80, 86, 52, 48);
-    fillStroke(ctx, '#3375e6', '#1c1428', 8);
-
-    // 赤い下顎＆頬（赤×青の高コントラスト！）
+    // 尖った赤い耳
     ctx.beginPath();
-    ctx.moveTo(30, 80);
-    ctx.quadraticCurveTo(80, 64, 130, 80);
-    ctx.bezierCurveTo(132, 126, 108, 136, 80, 136);
-    ctx.bezierCurveTo(52, 136, 28, 126, 30, 80);
+    ctx.moveTo(22, 82);
+    ctx.lineTo(4, 72);
+    ctx.lineTo(22, 106);
     ctx.closePath();
-    fillStroke(ctx, '#eb3838', '#1c1428', 6);
-
-    // 尖った耳
+    fillStroke(ctx, '#f03238', '#221628', 5.5);
     ctx.beginPath();
-    ctx.moveTo(30, 82);
-    ctx.lineTo(12, 74);
-    ctx.lineTo(28, 100);
+    ctx.moveTo(138, 82);
+    ctx.lineTo(156, 72);
+    ctx.lineTo(138, 106);
     ctx.closePath();
-    fillStroke(ctx, '#eb3838', '#1c1428', 5);
+    fillStroke(ctx, '#f03238', '#221628', 5.5);
+
+    // 額ベース（鮮やかな青）
+    ellipse(ctx, 80, 88, 64, 58);
+    fillStroke(ctx, '#3684f5', '#221628', 7.2);
+
+    // 鮮烈な赤い下顔（赤×青の最強コントラスト！）
     ctx.beginPath();
-    ctx.moveTo(130, 82);
-    ctx.lineTo(148, 74);
-    ctx.lineTo(132, 100);
+    ctx.moveTo(18, 78);
+    ctx.quadraticCurveTo(80, 58, 142, 78);
+    ctx.bezierCurveTo(144, 136, 114, 146, 80, 146);
+    ctx.bezierCurveTo(46, 146, 16, 136, 18, 78);
     ctx.closePath();
-    fillStroke(ctx, '#eb3838', '#1c1428', 5);
+    fillStroke(ctx, '#f03238', '#221628', 6.2);
 
-    drawGloss(ctx, 64, 48, 18, 8, 0.35, -0.2);
+    drawGloss(ctx, 64, 42, 20, 9, 0.36, -0.2);
 
-    // 目
-    ellipse(ctx, 58, 78, 11, 8, 0.25);
-    fillStroke(ctx, '#fff7cc', '#1c1428', 4);
-    ellipse(ctx, 60, 78, 4.5, 4.5);
-    ctx.fillStyle = '#1c1428';
+    // 鋭い目
+    ellipse(ctx, 54, 78, 13, 9.5, 0.28);
+    fillStroke(ctx, '#fff7cc', '#221628', 4.5);
+    ellipse(ctx, 57, 78, 5.2, 5.2);
+    ctx.fillStyle = '#221628';
     ctx.fill();
 
-    ellipse(ctx, 102, 78, 11, 8, -0.25);
-    fillStroke(ctx, '#fff7cc', '#1c1428', 4);
-    ellipse(ctx, 100, 78, 4.5, 4.5);
-    ctx.fillStyle = '#1c1428';
+    ellipse(ctx, 106, 78, 13, 9.5, -0.28);
+    fillStroke(ctx, '#fff7cc', '#221628', 4.5);
+    ellipse(ctx, 103, 78, 5.2, 5.2);
+    ctx.fillStyle = '#221628';
     ctx.fill();
 
     // ニヤリ牙口
     ctx.beginPath();
-    ctx.moveTo(54, 106);
-    ctx.quadraticCurveTo(80, 124, 106, 106);
-    ctx.quadraticCurveTo(80, 110, 54, 106);
+    ctx.moveTo(46, 110);
+    ctx.quadraticCurveTo(80, 134, 114, 110);
+    ctx.quadraticCurveTo(80, 115, 46, 110);
     ctx.closePath();
-    fillStroke(ctx, '#261428', '#1c1428', 4);
+    fillStroke(ctx, '#261428', '#221628', 4.5);
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.moveTo(60, 107);
-    ctx.lineTo(64, 116);
-    ctx.lineTo(68, 108);
-    ctx.moveTo(92, 108);
-    ctx.lineTo(96, 116);
-    ctx.lineTo(100, 107);
+    ctx.moveTo(54, 112);
+    ctx.lineTo(59, 124);
+    ctx.lineTo(65, 113);
+    ctx.moveTo(95, 113);
+    ctx.lineTo(101, 124);
+    ctx.lineTo(106, 112);
     ctx.fill();
   },
 
-  // --- ドルマゲス (明るい銀白＋鮮烈な赤いピエロ模様) ---
+  // --- 13. ドルマゲス (クール銀グレー＋鮮烈な赤い道化ストライプ) ---
   dhoulmagus(ctx) {
-    // 頭上サイド角髪
-    ellipse(ctx, 30, 86, 16, 26, -0.35);
-    fillStroke(ctx, '#aeb7c6', '#1c1428', 7);
-    ellipse(ctx, 130, 86, 16, 26, 0.35);
-    fillStroke(ctx, '#aeb7c6', '#1c1428', 7);
+    // サイドのふわふわ髪
+    ellipse(ctx, 20, 88, 18, 30, -0.3);
+    fillStroke(ctx, '#aeb7c6', '#221628', 6.8);
+    ellipse(ctx, 140, 88, 18, 30, 0.3);
+    fillStroke(ctx, '#aeb7c6', '#221628', 6.8);
 
-    const g = ctx.createRadialGradient(72, 62, 10, 80, 86, 58);
-    g.addColorStop(0, '#f4f6fa');
-    g.addColorStop(0.68, '#d0d7e3');
+    const g = ctx.createRadialGradient(70, 56, 12, 80, 86, 74);
+    g.addColorStop(0, '#f5f7fb');
+    g.addColorStop(0.68, '#d2d9e6');
     g.addColorStop(1, '#98a3b8');
-    ellipse(ctx, 80, 84, 52, 49);
-    fillStroke(ctx, g, '#1c1428', 8);
+    ellipse(ctx, 80, 84, 62, 60);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    // 赤い縦ピエロライン
-    ctx.strokeStyle = '#e82424';
-    ctx.lineWidth = 7.5;
+    // 鮮烈な赤いピエロ縦ライン
+    ctx.strokeStyle = '#eb2424';
+    ctx.lineWidth = 9;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(56, 48);
-    ctx.lineTo(54, 112);
-    ctx.moveTo(104, 48);
-    ctx.lineTo(106, 112);
+    ctx.moveTo(52, 42);
+    ctx.lineTo(48, 122);
+    ctx.moveTo(108, 42);
+    ctx.lineTo(112, 122);
     ctx.stroke();
 
     // 鋭い目
-    ellipse(ctx, 56, 80, 9, 10, 0.25);
-    fillStroke(ctx, '#ffe22b', '#1c1428', 4);
-    ellipse(ctx, 57, 81, 4, 4.5);
-    ctx.fillStyle = '#e82424';
+    ellipse(ctx, 51, 80, 11, 12, 0.25);
+    fillStroke(ctx, '#ffe22b', '#221628', 4.2);
+    ellipse(ctx, 52, 81, 4.8, 5.2);
+    ctx.fillStyle = '#eb2424';
     ctx.fill();
 
-    ellipse(ctx, 104, 80, 9, 10, -0.25);
-    fillStroke(ctx, '#ffe22b', '#1c1428', 4);
-    ellipse(ctx, 103, 81, 4, 4.5);
-    ctx.fillStyle = '#e82424';
+    ellipse(ctx, 109, 80, 11, 12, -0.25);
+    fillStroke(ctx, '#ffe22b', '#221628', 4.2);
+    ellipse(ctx, 108, 81, 4.8, 5.2);
+    ctx.fillStyle = '#eb2424';
     ctx.fill();
 
     // 不敵な口元
     ctx.beginPath();
-    ctx.moveTo(54, 106);
-    ctx.quadraticCurveTo(80, 122, 106, 106);
-    ctx.strokeStyle = '#1c1428';
-    ctx.lineWidth = 5;
+    ctx.moveTo(46, 112);
+    ctx.quadraticCurveTo(80, 132, 114, 112);
+    ctx.strokeStyle = '#221628';
+    ctx.lineWidth = 5.5;
     ctx.stroke();
-    drawGloss(ctx, 72, 46, 20, 9, 0.45, -0.15);
+    drawGloss(ctx, 70, 38, 22, 10, 0.45, -0.15);
   },
 
-  // --- あくまのきし (メタリック銀兜＋鮮やかなコバルトブルーのトサカ) ---
+  // --- 14. あくまのきし (メタリック銀兜＋鮮やかなコバルトブルー羽飾り) ---
   akuma_kishi(ctx) {
-    // 大きな青い羽根飾り
+    // 大きくうねる青い羽根トサカ
     ctx.beginPath();
-    ctx.moveTo(64, 34);
-    ctx.bezierCurveTo(66, 8, 126, 14, 134, 62);
-    ctx.bezierCurveTo(136, 80, 122, 92, 110, 82);
-    ctx.bezierCurveTo(116, 48, 92, 34, 64, 34);
+    ctx.moveTo(58, 30);
+    ctx.bezierCurveTo(64, 2, 136, 10, 148, 66);
+    ctx.bezierCurveTo(150, 88, 132, 102, 116, 90);
+    ctx.bezierCurveTo(124, 50, 96, 30, 58, 30);
     ctx.closePath();
-    fillStroke(ctx, '#2878ff', '#1c1428', 7);
+    fillStroke(ctx, '#267aff', '#221628', 7);
 
-    // 兜本体
-    const g = ctx.createLinearGradient(40, 36, 120, 134);
-    g.addColorStop(0, '#c6d1e0');
-    g.addColorStop(0.5, '#8c99ad');
+    // 銀兜本体
+    const g = ctx.createLinearGradient(28, 30, 126, 142);
+    g.addColorStop(0, '#d2dceb');
+    g.addColorStop(0.5, '#919fb5');
     g.addColorStop(1, '#586275');
-    ellipse(ctx, 76, 86, 48, 48);
-    fillStroke(ctx, g, '#1c1428', 8);
+    ellipse(ctx, 74, 88, 60, 58);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    // 兜のバイザースリット（真っ黒＋赤い眼差し）
+    // バイザー開口
     ctx.beginPath();
-    ctx.moveTo(42, 74);
-    ctx.lineTo(106, 80);
-    ctx.lineTo(100, 122);
-    ctx.lineTo(44, 118);
+    ctx.moveTo(32, 74);
+    ctx.lineTo(114, 82);
+    ctx.lineTo(106, 132);
+    ctx.lineTo(36, 128);
     ctx.closePath();
-    fillStroke(ctx, '#1e2030', '#1c1428', 5);
+    fillStroke(ctx, '#1b1d2c', '#221628', 5.2);
 
     // 縦スリット格子
-    ctx.strokeStyle = '#9aa6b8';
-    ctx.lineWidth = 4;
-    for (const sx of [56, 70, 84]) {
+    ctx.strokeStyle = '#a2b0c4';
+    ctx.lineWidth = 4.5;
+    for (const sx of [50, 68, 86]) {
       ctx.beginPath();
-      ctx.moveTo(sx, 86);
-      ctx.lineTo(sx - 2, 118);
+      ctx.moveTo(sx, 90);
+      ctx.lineTo(sx - 3, 128);
       ctx.stroke();
     }
 
     // バイザー内で光る目
-    ellipse(ctx, 60, 82, 5, 4);
-    ctx.fillStyle = '#5ee8ff';
+    ellipse(ctx, 54, 84, 6.2, 4.8);
+    ctx.fillStyle = '#5ef0ff';
     ctx.fill();
-    ellipse(ctx, 88, 84, 5, 4);
-    ctx.fillStyle = '#5ee8ff';
+    ellipse(ctx, 88, 86, 6.2, 4.8);
+    ctx.fillStyle = '#5ef0ff';
     ctx.fill();
-    drawGloss(ctx, 56, 54, 16, 9, 0.42, -0.45);
+    drawGloss(ctx, 52, 50, 20, 10, 0.45, -0.45);
   },
 
-  // --- メラゴースト (燃え上がるオレンジ〜黄色の炎) ---
+  // --- 15. メラゴースト (燃え上がるオレンジ〜黄色の炎ボディ) ---
   mera_ghost(ctx) {
-    const g = ctx.createRadialGradient(80, 96, 14, 80, 74, 72);
-    g.addColorStop(0, '#fff375');
-    g.addColorStop(0.48, '#ff981a');
-    g.addColorStop(1, '#e83e00');
+    const g = ctx.createRadialGradient(80, 100, 14, 80, 74, 84);
+    g.addColorStop(0, '#fff57d');
+    g.addColorStop(0.45, '#ffa61a');
+    g.addColorStop(1, '#eb4200');
 
     ctx.beginPath();
-    ctx.moveTo(80, 14);
-    ctx.bezierCurveTo(96, 36, 112, 28, 114, 52);
-    ctx.bezierCurveTo(132, 52, 140, 78, 130, 106);
-    ctx.bezierCurveTo(122, 132, 104, 140, 80, 140);
-    ctx.bezierCurveTo(56, 140, 38, 132, 30, 106);
-    ctx.bezierCurveTo(20, 78, 28, 52, 46, 52);
-    ctx.bezierCurveTo(48, 28, 64, 36, 80, 14);
+    ctx.moveTo(80, 8);
+    ctx.bezierCurveTo(100, 34, 120, 24, 122, 52);
+    ctx.bezierCurveTo(146, 54, 152, 86, 142, 114);
+    ctx.bezierCurveTo(132, 144, 108, 150, 80, 150);
+    ctx.bezierCurveTo(52, 150, 28, 144, 18, 114);
+    ctx.bezierCurveTo(8, 86, 14, 54, 38, 52);
+    ctx.bezierCurveTo(40, 24, 60, 34, 80, 8);
     ctx.closePath();
-    fillStroke(ctx, g, '#1c1428', 8);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    // 内側の黄色い炎コア
-    ellipse(ctx, 80, 98, 36, 32);
-    ctx.fillStyle = '#ffe44d';
+    ellipse(ctx, 80, 102, 44, 38);
+    ctx.fillStyle = '#ffe84d';
     ctx.fill();
 
     // 鋭い白い吊り目
     ctx.beginPath();
-    ctx.moveTo(50, 78);
-    ctx.lineTo(74, 92);
-    ctx.lineTo(52, 98);
+    ctx.moveTo(42, 78);
+    ctx.lineTo(74, 96);
+    ctx.lineTo(44, 104);
     ctx.closePath();
-    fillStroke(ctx, '#ffffff', '#c23a00', 3.5);
+    fillStroke(ctx, '#ffffff', '#c23a00', 3.8);
 
     ctx.beginPath();
-    ctx.moveTo(110, 78);
-    ctx.lineTo(86, 92);
-    ctx.lineTo(108, 98);
+    ctx.moveTo(118, 78);
+    ctx.lineTo(86, 96);
+    ctx.lineTo(116, 104);
     ctx.closePath();
-    fillStroke(ctx, '#ffffff', '#c23a00', 3.5);
+    fillStroke(ctx, '#ffffff', '#c23a00', 3.8);
 
     // ギザギザ口
     ctx.beginPath();
-    ctx.moveTo(58, 116);
-    ctx.lineTo(70, 108);
-    ctx.lineTo(80, 118);
-    ctx.lineTo(90, 108);
-    ctx.lineTo(102, 116);
+    ctx.moveTo(52, 124);
+    ctx.lineTo(66, 114);
+    ctx.lineTo(80, 126);
+    ctx.lineTo(94, 114);
+    ctx.lineTo(108, 124);
     ctx.strokeStyle = '#c23a00';
-    ctx.lineWidth = 5;
-    ctx.stroke();
-  },
-
-  // --- ベビーサタン (紫のフード＋大きなピンク桃色の顔) ---
-  baby_satan(ctx) {
-    // 尖った耳
-    ctx.beginPath();
-    ctx.moveTo(32, 60);
-    ctx.lineTo(28, 22);
-    ctx.lineTo(66, 40);
-    ctx.closePath();
-    fillStroke(ctx, '#8d43bd', '#1c1428', 7);
-
-    ctx.beginPath();
-    ctx.moveTo(128, 60);
-    ctx.lineTo(132, 22);
-    ctx.lineTo(94, 40);
-    ctx.closePath();
-    fillStroke(ctx, '#8d43bd', '#1c1428', 7);
-
-    // フード本体
-    const g = ctx.createRadialGradient(64, 62, 10, 80, 88, 60);
-    g.addColorStop(0, '#b56ce0');
-    g.addColorStop(0.65, '#863cb5');
-    g.addColorStop(1, '#58227d');
-    ellipse(ctx, 80, 88, 54, 48);
-    fillStroke(ctx, g, '#1c1428', 8);
-
-    // 大きな桃色の顔（ドラキーとの強い差別化ポイント！）
-    ellipse(ctx, 80, 92, 38, 34);
-    fillStroke(ctx, '#ffd2c8', '#1c1428', 5.5);
-
-    // 大きな丸目
-    drawEye(ctx, 64, 82, 12, 13, 2, 1, 5.5);
-    drawEye(ctx, 96, 82, 12, 13, -2, 1, 5.5);
-
-    // 赤いほっぺと笑顔
-    ellipse(ctx, 50, 98, 7, 4.5);
-    ctx.fillStyle = 'rgba(255, 110, 120, 0.55)';
-    ctx.fill();
-    ellipse(ctx, 110, 98, 7, 4.5);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(80, 98, 12, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.strokeStyle = '#d9485f';
-    ctx.lineWidth = 4.5;
+    ctx.lineWidth = 6;
     ctx.lineCap = 'round';
     ctx.stroke();
-    drawGloss(ctx, 62, 48, 16, 7, 0.35, -0.3);
   },
 
-  // --- ドラキー (鮮やかな青紫＋コウモリ耳＆翼＋満面の歯) ---
+  // --- 16. ベビーサタン (紫フード＋大きな温かみのある桃色の顔) ---
+  baby_satan(ctx) {
+    // 大きな猫耳
+    ctx.beginPath();
+    ctx.moveTo(22, 62);
+    ctx.lineTo(18, 14);
+    ctx.lineTo(66, 36);
+    ctx.closePath();
+    fillStroke(ctx, '#9c42c4', '#221628', 6.8);
+
+    ctx.beginPath();
+    ctx.moveTo(138, 62);
+    ctx.lineTo(142, 14);
+    ctx.lineTo(94, 36);
+    ctx.closePath();
+    fillStroke(ctx, '#9c42c4', '#221628', 6.8);
+
+    const g = ctx.createRadialGradient(60, 58, 12, 80, 88, 74);
+    g.addColorStop(0, '#c06de6');
+    g.addColorStop(0.62, '#9138b8');
+    g.addColorStop(1, '#5e1e7d');
+    ellipse(ctx, 80, 88, 65, 58);
+    fillStroke(ctx, g, '#221628', 7.2);
+
+    // 大きな桃色クリームの顔（ドラキーと色差最大！）
+    ellipse(ctx, 80, 96, 46, 42);
+    fillStroke(ctx, '#ffdfd0', '#221628', 5.8);
+
+    // 可愛い大きな目
+    drawEye(ctx, 62, 84, 14.5, 16, 2.5, 1, 6.8);
+    drawEye(ctx, 98, 84, 14.5, 16, -2.5, 1, 6.8);
+
+    ellipse(ctx, 44, 102, 8.5, 5.5);
+    ctx.fillStyle = 'rgba(255, 105, 120, 0.58)';
+    ctx.fill();
+    ellipse(ctx, 116, 102, 8.5, 5.5);
+    ctx.fill();
+
+    // 開いたピンク笑顔
+    ctx.beginPath();
+    ctx.arc(80, 102, 16, 0.12 * Math.PI, 0.88 * Math.PI);
+    fillStroke(ctx, '#ff5c77', '#221628', 4);
+    drawGloss(ctx, 60, 44, 20, 8, 0.34, -0.3);
+  },
+
+  // --- 17. ドラキー (鮮やかな青紫コウモリ＋翼耳＋2本牙) ---
   dracky(ctx) {
-    // 両翼・大耳
+    // 大きなコウモリ耳翼
     ctx.beginPath();
-    ctx.moveTo(32, 62);
-    ctx.lineTo(14, 24);
-    ctx.lineTo(42, 38);
-    ctx.lineTo(54, 22);
-    ctx.lineTo(64, 42);
+    ctx.moveTo(28, 66);
+    ctx.lineTo(6, 16);
+    ctx.lineTo(40, 34);
+    ctx.lineTo(54, 14);
+    ctx.lineTo(64, 38);
     ctx.closePath();
-    fillStroke(ctx, '#6c2be8', '#1c1428', 6.5);
+    fillStroke(ctx, '#712cf2', '#221628', 6.5);
 
     ctx.beginPath();
-    ctx.moveTo(128, 62);
-    ctx.lineTo(146, 24);
-    ctx.lineTo(118, 38);
-    ctx.lineTo(106, 22);
-    ctx.lineTo(96, 42);
+    ctx.moveTo(132, 66);
+    ctx.lineTo(154, 16);
+    ctx.lineTo(120, 34);
+    ctx.lineTo(106, 14);
+    ctx.lineTo(96, 38);
     ctx.closePath();
-    fillStroke(ctx, '#6c2be8', '#1c1428', 6.5);
+    fillStroke(ctx, '#712cf2', '#221628', 6.5);
 
-    const g = ctx.createRadialGradient(64, 64, 10, 80, 88, 60);
-    g.addColorStop(0, '#9d66ff');
-    g.addColorStop(0.55, '#712cf0');
-    g.addColorStop(1, '#4612a3');
-    ellipse(ctx, 80, 90, 52, 45);
-    fillStroke(ctx, g, '#1c1428', 8);
+    const g = ctx.createRadialGradient(60, 62, 12, 80, 92, 74);
+    g.addColorStop(0, '#9e68ff');
+    g.addColorStop(0.54, '#7029f0');
+    g.addColorStop(1, '#4410a3');
+    ellipse(ctx, 80, 92, 64, 54);
+    fillStroke(ctx, g, '#221628', 7.2);
 
-    drawGloss(ctx, 60, 56, 18, 9, 0.38, -0.25);
+    drawGloss(ctx, 56, 52, 22, 10, 0.38, -0.25);
 
-    drawEye(ctx, 60, 80, 12.5, 13, 1, 0, 5.5);
-    drawEye(ctx, 100, 80, 12.5, 13, -1, 0, 5.5);
+    drawEye(ctx, 56, 82, 15, 16, 1.5, 0, 6.8);
+    drawEye(ctx, 104, 82, 15, 16, -1.5, 0, 6.8);
 
-    // 大きく開けた赤い口＋白い2本牙
+    // 大きく開けた赤い口＋白2本牙
     ctx.beginPath();
-    ctx.moveTo(56, 102);
-    ctx.quadraticCurveTo(80, 98, 104, 102);
-    ctx.quadraticCurveTo(80, 132, 56, 102);
+    ctx.moveTo(48, 106);
+    ctx.quadraticCurveTo(80, 100, 112, 106);
+    ctx.quadraticCurveTo(80, 142, 48, 106);
     ctx.closePath();
-    fillStroke(ctx, '#d62856', '#1c1428', 5);
+    fillStroke(ctx, '#db2458', '#221628', 5.2);
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.moveTo(64, 102);
-    ctx.lineTo(68, 114);
-    ctx.lineTo(73, 102);
-    ctx.moveTo(87, 102);
-    ctx.lineTo(92, 114);
-    ctx.lineTo(96, 102);
+    ctx.moveTo(58, 106);
+    ctx.lineTo(63, 120);
+    ctx.lineTo(69, 106);
+    ctx.moveTo(91, 106);
+    ctx.lineTo(97, 120);
+    ctx.lineTo(102, 106);
     ctx.fill();
   },
 
-  // --- シャドー (黒紫＋盤面からクッキリ浮かぶ淡紫リム＋蛍光イエローの吊り目) ---
+  // --- 18. シャドー (黒紫＋盤面からクッキリ浮かぶ淡紫リム＋巨大蛍光イエロー吊り目) ---
   shadow(ctx) {
     ctx.beginPath();
-    ctx.moveTo(80, 26);
-    ctx.lineTo(98, 42);
-    ctx.lineTo(118, 22);
-    ctx.lineTo(130, 58);
-    ctx.bezierCurveTo(142, 92, 128, 136, 80, 136);
-    ctx.bezierCurveTo(32, 136, 18, 92, 30, 58);
-    ctx.lineTo(42, 22);
-    ctx.lineTo(62, 42);
+    ctx.moveTo(80, 20);
+    ctx.lineTo(100, 38);
+    ctx.lineTo(128, 14);
+    ctx.lineTo(142, 56);
+    ctx.bezierCurveTo(154, 98, 136, 146, 80, 146);
+    ctx.bezierCurveTo(24, 146, 6, 98, 18, 56);
+    ctx.lineTo(32, 14);
+    ctx.lineTo(60, 38);
     ctx.closePath();
-    drawRimAura(ctx, 'rgba(180, 165, 255, 0.85)', 12);
-    const g = ctx.createLinearGradient(80, 24, 80, 136);
-    g.addColorStop(0, '#494263');
-    g.addColorStop(0.6, '#2a253d');
-    g.addColorStop(1, '#191529');
-    fillStroke(ctx, g, '#b8b0e0', 4.5);
+    drawRimAura(ctx, 'rgba(182, 168, 255, 0.9)', 12);
+    const g = ctx.createLinearGradient(80, 18, 80, 146);
+    g.addColorStop(0, '#50486e');
+    g.addColorStop(0.58, '#2d2842');
+    g.addColorStop(1, '#181428');
+    fillStroke(ctx, g, '#c0b8f0', 4.8);
 
-    // 鋭く光る蛍光イエローの目
+    // 鋭く光る大きな蛍光イエローの目
     ctx.save();
     ctx.shadowColor = '#f6ff38';
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 12;
     ctx.fillStyle = '#f6ff38';
     ctx.beginPath();
-    ctx.moveTo(46, 70);
-    ctx.lineTo(72, 86);
-    ctx.lineTo(48, 96);
+    ctx.moveTo(38, 68);
+    ctx.lineTo(72, 88);
+    ctx.lineTo(42, 100);
     ctx.closePath();
     ctx.fill();
 
     ctx.beginPath();
-    ctx.moveTo(114, 70);
-    ctx.lineTo(88, 86);
-    ctx.lineTo(112, 96);
+    ctx.moveTo(122, 68);
+    ctx.lineTo(88, 88);
+    ctx.lineTo(118, 100);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
   },
 
-  // --- まほうつかい (スレートブルーのフード＋淡リム＋暗闇から光る小さな白目) ---
+  // --- 19. まほうつかい (スレートブルーのフード＋淡リム＋暗闇から光る白目) ---
   mahoutsukai(ctx) {
     ctx.beginPath();
-    ctx.moveTo(80, 18);
-    ctx.bezierCurveTo(118, 22, 136, 62, 134, 108);
-    ctx.bezierCurveTo(132, 136, 108, 142, 80, 142);
-    ctx.bezierCurveTo(52, 142, 28, 136, 26, 108);
-    ctx.bezierCurveTo(24, 62, 42, 22, 80, 18);
+    ctx.moveTo(80, 12);
+    ctx.bezierCurveTo(126, 16, 148, 62, 146, 112);
+    ctx.bezierCurveTo(144, 144, 114, 150, 80, 150);
+    ctx.bezierCurveTo(46, 150, 16, 144, 14, 112);
+    ctx.bezierCurveTo(12, 62, 34, 16, 80, 12);
     ctx.closePath();
-    drawRimAura(ctx, 'rgba(180, 205, 245, 0.72)', 10);
-    const g = ctx.createRadialGradient(64, 52, 12, 80, 88, 66);
-    g.addColorStop(0, '#7284a8');
-    g.addColorStop(0.65, '#4b5a78');
-    g.addColorStop(1, '#2b3447');
-    fillStroke(ctx, g, '#d5e2f5', 4.5);
+    drawRimAura(ctx, 'rgba(186, 212, 250, 0.78)', 11);
+    const g = ctx.createRadialGradient(58, 48, 14, 80, 88, 78);
+    g.addColorStop(0, '#8094b8');
+    g.addColorStop(0.62, '#536585');
+    g.addColorStop(1, '#313d54');
+    fillStroke(ctx, g, '#d8e6fa', 4.8);
 
     // 暗いフード開口
-    ellipse(ctx, 80, 88, 30, 34);
-    fillStroke(ctx, '#12131f', '#8fa3c4', 4);
+    ellipse(ctx, 80, 88, 36, 40);
+    fillStroke(ctx, '#12131f', '#9db3d6', 4.2);
 
-    // 暗闇に光る2つの白丸目（画像準拠！）
     ctx.save();
     ctx.shadowColor = '#ffffff';
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = 9;
     ctx.fillStyle = '#ffffff';
-    ellipse(ctx, 68, 84, 7, 8);
+    ellipse(ctx, 66, 84, 8.5, 10);
     ctx.fill();
-    ellipse(ctx, 92, 84, 7, 8);
+    ellipse(ctx, 94, 84, 8.5, 10);
     ctx.fill();
     ctx.restore();
-    drawGloss(ctx, 60, 42, 18, 9, 0.25, -0.35);
+    drawGloss(ctx, 56, 38, 22, 10, 0.28, -0.35);
   },
 
-  // ===== その他19体のドラけしずかんモンスター =====
+  // ===== その他19体のドラけしずかんモンスター（大型化＆本家カラー準拠） =====
   ryuuou(ctx) {
     ctx.beginPath();
-    ctx.moveTo(30, 30);
-    ctx.lineTo(66, 46);
-    ctx.lineTo(80, 36);
-    ctx.lineTo(94, 46);
-    ctx.lineTo(130, 30);
-    ctx.lineTo(126, 114);
-    ctx.bezierCurveTo(118, 140, 42, 140, 34, 114);
+    ctx.moveTo(22, 24);
+    ctx.lineTo(64, 44);
+    ctx.lineTo(80, 32);
+    ctx.lineTo(96, 44);
+    ctx.lineTo(138, 24);
+    ctx.lineTo(134, 120);
+    ctx.bezierCurveTo(126, 148, 34, 148, 26, 120);
     ctx.closePath();
-    drawRimAura(ctx, 'rgba(200, 210, 245, 0.65)', 10);
-    fillStroke(ctx, '#383d54', '#b8c4e0', 4.5);
+    drawRimAura(ctx, 'rgba(205, 215, 250, 0.72)', 11);
+    fillStroke(ctx, '#383d54', '#c0cce6', 4.8);
 
-    ellipse(ctx, 80, 92, 34, 34);
-    fillStroke(ctx, '#f29f3d', '#1c1428', 5);
-    ellipse(ctx, 80, 96, 26, 24);
+    ellipse(ctx, 80, 96, 42, 40);
+    fillStroke(ctx, '#f29f3d', '#221628', 5.5);
+    ellipse(ctx, 80, 100, 32, 28);
     ctx.fillStyle = '#f5d8b0';
     ctx.fill();
 
-    ellipse(ctx, 62, 82, 8, 5, 0.35);
-    fillStroke(ctx, '#ffe233', '#1c1428', 3);
-    ellipse(ctx, 98, 82, 8, 5, -0.35);
-    fillStroke(ctx, '#ffe233', '#1c1428', 3);
+    ellipse(ctx, 60, 84, 10, 6.5, 0.35);
+    fillStroke(ctx, '#ffe233', '#221628', 3.5);
+    ellipse(ctx, 100, 84, 10, 6.5, -0.35);
+    fillStroke(ctx, '#ffe233', '#221628', 3.5);
     ctx.beginPath();
-    ctx.arc(80, 106, 12, 0.1 * Math.PI, 0.9 * Math.PI);
-    ctx.strokeStyle = '#1c1428';
-    ctx.lineWidth = 4;
+    ctx.arc(80, 112, 16, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.strokeStyle = '#221628';
+    ctx.lineWidth = 4.5;
     ctx.stroke();
   },
 
   killer_machine(ctx) {
-    const g = ctx.createRadialGradient(64, 58, 10, 80, 86, 62);
-    g.addColorStop(0, '#5ad0ff');
-    g.addColorStop(0.6, '#199fe8');
+    const g = ctx.createRadialGradient(60, 56, 12, 80, 86, 74);
+    g.addColorStop(0, '#66d6ff');
+    g.addColorStop(0.58, '#199fe8');
     g.addColorStop(1, '#0b5da3');
-    ellipse(ctx, 80, 86, 54, 48);
-    fillStroke(ctx, g, '#1c1428', 8);
-    // 黄色いライン
+    ellipse(ctx, 80, 86, 65, 58);
+    fillStroke(ctx, g, '#221628', 7.2);
     ctx.strokeStyle = '#ffe033';
-    ctx.lineWidth = 9;
+    ctx.lineWidth = 10;
     ctx.beginPath();
-    ctx.arc(80, 86, 42, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.arc(80, 86, 51, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
-    // 赤いセンサーモノアイ
-    ellipse(ctx, 80, 74, 24, 15);
-    fillStroke(ctx, '#182436', '#1c1428', 5);
-    ellipse(ctx, 80, 74, 9, 9);
+    ellipse(ctx, 80, 74, 29, 18);
+    fillStroke(ctx, '#182436', '#221628', 5.2);
+    ellipse(ctx, 80, 74, 11, 11);
     ctx.fillStyle = '#ff3333';
     ctx.fill();
-    drawGloss(ctx, 58, 48, 20, 9, 0.45, -0.25);
+    drawGloss(ctx, 56, 44, 24, 10, 0.45, -0.25);
   },
 
   golem(ctx) {
-    const g = ctx.createLinearGradient(80, 28, 80, 138);
-    g.addColorStop(0, '#d69c65');
+    const g = ctx.createLinearGradient(80, 18, 80, 146);
+    g.addColorStop(0, '#de9f64');
     g.addColorStop(1, '#965d30');
-    rr(ctx, 28, 28, 104, 108, 18);
-    fillStroke(ctx, g, '#1c1428', 8);
-    // レンガ線
+    rr(ctx, 18, 18, 124, 128, 22);
+    fillStroke(ctx, g, '#221628', 7.2);
     ctx.strokeStyle = '#5c3619';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 5.5;
     ctx.beginPath();
-    ctx.moveTo(28, 62);
-    ctx.lineTo(132, 62);
-    ctx.moveTo(64, 28);
-    ctx.lineTo(64, 62);
-    ctx.moveTo(98, 28);
-    ctx.lineTo(98, 62);
+    ctx.moveTo(18, 60);
+    ctx.lineTo(142, 60);
+    ctx.moveTo(60, 18);
+    ctx.lineTo(60, 60);
+    ctx.moveTo(100, 18);
+    ctx.lineTo(100, 60);
     ctx.stroke();
-    // 暗い目元スリット
-    rr(ctx, 40, 82, 80, 24, 8);
+    rr(ctx, 32, 82, 96, 28, 10);
     ctx.fillStyle = '#261a14';
     ctx.fill();
-    ellipse(ctx, 62, 94, 7, 6);
+    ellipse(ctx, 58, 96, 8.5, 7.5);
     ctx.fillStyle = '#ffe052';
     ctx.fill();
-    ellipse(ctx, 98, 94, 7, 6);
+    ellipse(ctx, 102, 96, 8.5, 7.5);
     ctx.fillStyle = '#ffe052';
     ctx.fill();
-    drawGloss(ctx, 52, 42, 16, 6, 0.25, -0.1);
+    drawGloss(ctx, 48, 36, 20, 7, 0.28, -0.1);
   },
 
+  // --- ドラゴン (深い深緑エメラルド＋大きな白い2本角＋牙付き赤い大口) ---
   dragon(ctx) {
-    // クリーム色のトゲ
-    for (const tx of [48, 68, 88]) {
-      ctx.beginPath();
-      ctx.moveTo(tx, 46);
-      ctx.lineTo(tx - 10, 22);
-      ctx.lineTo(tx + 12, 38);
-      ctx.closePath();
-      fillStroke(ctx, '#f7ecc5', '#1c1428', 5);
-    }
-    const g = ctx.createRadialGradient(64, 64, 10, 80, 88, 60);
-    g.addColorStop(0, '#8fe048');
-    g.addColorStop(0.65, '#4da820');
-    g.addColorStop(1, '#2d6e0f');
-    ellipse(ctx, 82, 88, 54, 45);
-    fillStroke(ctx, g, '#1c1428', 8);
-    // クリーム色の口元
-    ellipse(ctx, 94, 108, 36, 22);
-    fillStroke(ctx, '#f2e0a8', '#1c1428', 5.5);
-    drawEye(ctx, 66, 72, 11, 10, 2, 1, 5);
-    drawEye(ctx, 102, 70, 10, 9, -2, 1, 4.5);
+    // 左上に伸びる大きな白い角2本（本家ドラゴンのシンボル！）
     ctx.beginPath();
-    ctx.moveTo(68, 104);
-    ctx.lineTo(124, 102);
-    ctx.strokeStyle = '#d43a24';
-    ctx.lineWidth = 6;
-    ctx.stroke();
-    drawGloss(ctx, 58, 56, 18, 8, 0.35, -0.3);
+    ctx.moveTo(46, 50);
+    ctx.bezierCurveTo(22, 26, 12, 14, 24, 10);
+    ctx.bezierCurveTo(36, 14, 52, 28, 66, 42);
+    ctx.closePath();
+    fillStroke(ctx, '#faf6e8', '#221628', 6);
+
+    ctx.beginPath();
+    ctx.moveTo(68, 42);
+    ctx.bezierCurveTo(56, 16, 50, 8, 64, 6);
+    ctx.bezierCurveTo(76, 12, 86, 26, 94, 42);
+    ctx.closePath();
+    fillStroke(ctx, '#faf6e8', '#221628', 6);
+
+    // 深いフォレストエメラルドグリーンの頭本体（バブルスライム・はしりとかげと明度差最大！）
+    const g = ctx.createRadialGradient(54, 62, 10, 78, 86, 76);
+    g.addColorStop(0, '#32a84c');
+    g.addColorStop(0.55, '#1b7a30');
+    g.addColorStop(1, '#0b4719');
+    ellipse(ctx, 80, 88, 66, 54);
+    fillStroke(ctx, g, '#221628', 7.2);
+
+    // 頬の白いトゲ飾り
+    ctx.beginPath();
+    ctx.moveTo(22, 82);
+    ctx.lineTo(8, 72);
+    ctx.lineTo(24, 102);
+    ctx.closePath();
+    fillStroke(ctx, '#faf6e8', '#221628', 5.2);
+
+    // 右向きクリーム色の上顎マズル＋大きな赤い吠え口
+    ctx.beginPath();
+    ctx.moveTo(66, 86);
+    ctx.lineTo(148, 88);
+    ctx.quadraticCurveTo(148, 128, 114, 134);
+    ctx.lineTo(66, 126);
+    ctx.closePath();
+    fillStroke(ctx, '#f2e0ad', '#221628', 6);
+
+    // 大きく開いた真っ赤な口
+    ctx.beginPath();
+    ctx.moveTo(68, 98);
+    ctx.lineTo(144, 102);
+    ctx.quadraticCurveTo(132, 132, 92, 130);
+    ctx.closePath();
+    fillStroke(ctx, '#e62222', '#221628', 5);
+
+    // 白い鋭い上下の牙
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(82, 99);
+    ctx.lineTo(88, 112);
+    ctx.lineTo(94, 100);
+    ctx.moveTo(116, 101);
+    ctx.lineTo(122, 116);
+    ctx.lineTo(128, 102);
+    ctx.moveTo(98, 129);
+    ctx.lineTo(104, 117);
+    ctx.lineTo(110, 129);
+    ctx.fill();
+
+    // 鋭い黄金の竜目
+    ctx.beginPath();
+    ctx.moveTo(54, 62);
+    ctx.lineTo(96, 70);
+    ctx.quadraticCurveTo(78, 88, 54, 78);
+    ctx.closePath();
+    fillStroke(ctx, '#ffe233', '#221628', 4.8);
+    ellipse(ctx, 78, 72, 5.2, 6.5);
+    ctx.fillStyle = '#221628';
+    ctx.fill();
+
+    drawGloss(ctx, 50, 52, 18, 8, 0.30, -0.3);
   },
 
   nageki_bourei(ctx) {
-    // 紫ターバン
-    rr(ctx, 30, 28, 100, 32, 16);
-    fillStroke(ctx, '#992b7c', '#1c1428', 7);
-    // 金茶の頭蓋骨顔
-    rr(ctx, 36, 56, 88, 78, 18);
-    fillStroke(ctx, '#cfa055', '#1c1428', 8);
-    ellipse(ctx, 60, 82, 12, 12);
-    fillStroke(ctx, '#2b1b12', '#1c1428', 4);
-    ellipse(ctx, 100, 82, 12, 12);
-    fillStroke(ctx, '#2b1b12', '#1c1428', 4);
-    ellipse(ctx, 60, 82, 4, 4);
+    rr(ctx, 20, 20, 120, 40, 18);
+    fillStroke(ctx, '#9c2b80', '#221628', 7);
+    rr(ctx, 28, 52, 104, 94, 22);
+    fillStroke(ctx, '#d4a356', '#221628', 7.2);
+    ellipse(ctx, 56, 86, 15, 15);
+    fillStroke(ctx, '#2b1b12', '#221628', 4.5);
+    ellipse(ctx, 104, 86, 15, 15);
+    fillStroke(ctx, '#2b1b12', '#221628', 4.5);
+    ellipse(ctx, 56, 86, 5, 5);
     ctx.fillStyle = '#ffe066';
     ctx.fill();
-    ellipse(ctx, 100, 82, 4, 4);
+    ellipse(ctx, 104, 86, 5, 5);
     ctx.fillStyle = '#ffe066';
     ctx.fill();
     ctx.strokeStyle = '#2b1b12';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 5.5;
     ctx.beginPath();
-    ctx.moveTo(54, 112);
-    ctx.lineTo(106, 112);
-    for (const tx of [68, 80, 92]) {
-      ctx.moveTo(tx, 104);
-      ctx.lineTo(tx, 122);
+    ctx.moveTo(50, 122);
+    ctx.lineTo(110, 122);
+    for (const tx of [66, 80, 94]) {
+      ctx.moveTo(tx, 112);
+      ctx.lineTo(tx, 134);
     }
     ctx.stroke();
   },
 
   baby_panther(ctx) {
-    ellipse(ctx, 42, 44, 16, 18, -0.3);
-    fillStroke(ctx, '#f5b832', '#1c1428', 7);
-    ellipse(ctx, 118, 44, 16, 18, 0.3);
-    fillStroke(ctx, '#f5b832', '#1c1428', 7);
-    // 赤いタテガミ
+    ellipse(ctx, 36, 40, 20, 22, -0.3);
+    fillStroke(ctx, '#f5b832', '#221628', 6.8);
+    ellipse(ctx, 124, 40, 20, 22, 0.3);
+    fillStroke(ctx, '#f5b832', '#221628', 6.8);
     ctx.beginPath();
-    ctx.moveTo(64, 38);
-    ctx.lineTo(80, 14);
-    ctx.lineTo(96, 38);
+    ctx.moveTo(60, 34);
+    ctx.lineTo(80, 8);
+    ctx.lineTo(100, 34);
     ctx.closePath();
-    fillStroke(ctx, '#e83838', '#1c1428', 6);
-    ellipse(ctx, 80, 88, 52, 46);
-    fillStroke(ctx, '#f7c142', '#1c1428', 8);
-    ellipse(ctx, 80, 106, 28, 22);
+    fillStroke(ctx, '#eb3636', '#221628', 6.2);
+    ellipse(ctx, 80, 90, 64, 56);
+    fillStroke(ctx, '#f7c142', '#221628', 7.2);
+    ellipse(ctx, 80, 112, 34, 26);
     ctx.fillStyle = '#fff5d6';
     ctx.fill();
-    drawEye(ctx, 60, 76, 11, 11, 1, 1, 5.5, '#1d5ec4');
-    drawEye(ctx, 100, 76, 11, 11, -1, 1, 5.5, '#1d5ec4');
-    ellipse(ctx, 80, 96, 9, 6);
-    fillStroke(ctx, '#ff7a8a', '#1c1428', 4);
-    // 額の斑点
+    drawEye(ctx, 56, 78, 13.5, 13.5, 1.5, 1, 6.5, '#1d5ec4');
+    drawEye(ctx, 104, 78, 13.5, 13.5, -1.5, 1, 6.5, '#1d5ec4');
+    ellipse(ctx, 80, 100, 11, 7.5);
+    fillStroke(ctx, '#ff7a8a', '#221628', 4.5);
     ctx.fillStyle = '#9c5c12';
-    ellipse(ctx, 80, 52, 6, 4);
+    ellipse(ctx, 80, 48, 7, 5);
     ctx.fill();
-    ellipse(ctx, 64, 56, 4, 3);
+    ellipse(ctx, 60, 52, 5, 3.8);
     ctx.fill();
-    ellipse(ctx, 96, 56, 4, 3);
+    ellipse(ctx, 100, 52, 5, 3.8);
     ctx.fill();
   },
 
   odoru_houseki(ctx) {
-    // 袋ボディ
-    ellipse(ctx, 80, 92, 54, 46);
-    fillStroke(ctx, '#f5e0b8', '#1c1428', 8);
-    // 上の緑宝石
+    ellipse(ctx, 80, 96, 65, 54);
+    fillStroke(ctx, '#f7e2bc', '#221628', 7.2);
     ctx.beginPath();
-    ctx.moveTo(80, 18);
-    ctx.lineTo(96, 36);
-    ctx.lineTo(80, 52);
-    ctx.lineTo(64, 36);
+    ctx.moveTo(80, 10);
+    ctx.lineTo(100, 34);
+    ctx.lineTo(80, 54);
+    ctx.lineTo(60, 34);
     ctx.closePath();
-    fillStroke(ctx, '#38d17f', '#1c1428', 5.5);
-    // 紐
+    fillStroke(ctx, '#38d682', '#221628', 6);
     ctx.strokeStyle = '#c47b2b';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.moveTo(50, 56);
-    ctx.quadraticCurveTo(80, 68, 110, 56);
+    ctx.moveTo(42, 56);
+    ctx.quadraticCurveTo(80, 72, 118, 56);
     ctx.stroke();
-    // 目と笑顔
-    ellipse(ctx, 64, 84, 6, 7);
-    ctx.fillStyle = '#1c1428';
+    ellipse(ctx, 60, 88, 7.5, 8.5);
+    ctx.fillStyle = '#221628';
     ctx.fill();
-    ellipse(ctx, 96, 84, 6, 7);
-    ctx.fillStyle = '#1c1428';
+    ellipse(ctx, 100, 88, 7.5, 8.5);
+    ctx.fillStyle = '#221628';
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(80, 96, 18, 0.1 * Math.PI, 0.9 * Math.PI);
+    ctx.arc(80, 102, 22, 0.1 * Math.PI, 0.9 * Math.PI);
     ctx.fillStyle = '#d64545';
     ctx.fill();
-    drawGloss(ctx, 58, 72, 12, 8, 0.4, -0.3);
+    drawGloss(ctx, 52, 74, 15, 9, 0.42, -0.3);
   },
 
   slime_knight(ctx) {
-    // 青い羽飾り
-    ellipse(ctx, 112, 36, 14, 20, 0.45);
-    fillStroke(ctx, '#2563eb', '#1c1428', 6.5);
-    // 銀兜
-    ellipse(ctx, 76, 86, 52, 48);
-    fillStroke(ctx, '#d4dbe8', '#1c1428', 8);
-    rr(ctx, 40, 74, 72, 20, 8);
-    fillStroke(ctx, '#1e2230', '#1c1428', 4.5);
-    drawGloss(ctx, 56, 52, 18, 9, 0.5, -0.35);
-    ellipse(ctx, 62, 84, 5, 4);
+    ellipse(ctx, 118, 32, 16, 24, 0.45);
+    fillStroke(ctx, '#2563eb', '#221628', 6.5);
+    ellipse(ctx, 74, 88, 62, 58);
+    fillStroke(ctx, '#d6dde8', '#221628', 7.2);
+    rr(ctx, 32, 72, 86, 25, 10);
+    fillStroke(ctx, '#1e2230', '#221628', 4.8);
+    drawGloss(ctx, 52, 48, 22, 11, 0.5, -0.35);
+    ellipse(ctx, 58, 84, 6.2, 5);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ellipse(ctx, 90, 84, 5, 4);
+    ellipse(ctx, 92, 84, 6.2, 5);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
   },
 
   guntai_gani(ctx) {
-    // 両側のハサミ
-    ellipse(ctx, 26, 62, 16, 22, -0.35);
-    fillStroke(ctx, '#d8452f', '#1c1428', 6.5);
-    ellipse(ctx, 134, 62, 16, 22, 0.35);
-    fillStroke(ctx, '#d8452f', '#1c1428', 6.5);
-    // 本体
-    ellipse(ctx, 80, 88, 52, 44);
-    fillStroke(ctx, '#e04f36', '#1c1428', 8);
-    // 黄色い顔下
-    ellipse(ctx, 80, 108, 38, 22);
-    ctx.fillStyle = '#f6cf5b';
+    ellipse(ctx, 20, 58, 19, 27, -0.35);
+    fillStroke(ctx, '#de452f', '#221628', 6.5);
+    ellipse(ctx, 140, 58, 19, 27, 0.35);
+    fillStroke(ctx, '#de452f', '#221628', 6.5);
+    ellipse(ctx, 80, 90, 64, 54);
+    fillStroke(ctx, '#e65035', '#221628', 7.2);
+    ellipse(ctx, 80, 116, 46, 26);
+    ctx.fillStyle = '#f8d462';
     ctx.fill();
-    drawEye(ctx, 62, 70, 11, 13, 0, 0, 5.5);
-    drawEye(ctx, 98, 70, 11, 13, 0, 0, 5.5);
+    drawEye(ctx, 58, 70, 13.5, 15.5, 0, 0, 6.4);
+    drawEye(ctx, 102, 70, 13.5, 15.5, 0, 0, 6.4);
     ctx.beginPath();
-    ctx.moveTo(54, 104);
-    ctx.lineTo(66, 98);
-    ctx.lineTo(80, 108);
-    ctx.lineTo(94, 98);
-    ctx.lineTo(106, 104);
-    ctx.strokeStyle = '#1c1428';
-    ctx.lineWidth = 5;
+    ctx.moveTo(46, 110);
+    ctx.lineTo(62, 102);
+    ctx.lineTo(80, 114);
+    ctx.lineTo(98, 102);
+    ctx.lineTo(114, 110);
+    ctx.strokeStyle = '#221628';
+    ctx.lineWidth = 5.5;
     ctx.stroke();
   },
 
@@ -3232,214 +3301,199 @@ const DRAWERS = {
     const pts = 9;
     for (let i = 0; i < pts; i++) {
       const a = (i / pts) * Math.PI * 2;
-      const r = i % 2 === 0 ? 54 : 46;
+      const r = i % 2 === 0 ? 66 : 56;
       const x = 80 + Math.cos(a) * r;
       const y = 84 + Math.sin(a) * r;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.closePath();
-    fillStroke(ctx, '#3870c4', '#1c1428', 8);
-    // 怒り目とギザギザ口
-    ellipse(ctx, 60, 74, 10, 7, 0.25);
-    fillStroke(ctx, '#111d36', '#1c1428', 4);
-    ellipse(ctx, 100, 74, 10, 7, -0.25);
-    fillStroke(ctx, '#111d36', '#1c1428', 4);
+    fillStroke(ctx, '#3870c4', '#221628', 7.2);
+    ellipse(ctx, 56, 74, 13, 9, 0.25);
+    fillStroke(ctx, '#111d36', '#221628', 4.5);
+    ellipse(ctx, 104, 74, 13, 9, -0.25);
+    fillStroke(ctx, '#111d36', '#221628', 4.5);
     ctx.beginPath();
-    ctx.moveTo(46, 104);
-    ctx.lineTo(60, 96);
-    ctx.lineTo(72, 108);
-    ctx.lineTo(88, 96);
-    ctx.lineTo(100, 108);
-    ctx.lineTo(114, 100);
+    ctx.moveTo(38, 108);
+    ctx.lineTo(54, 98);
+    ctx.lineTo(70, 114);
+    ctx.lineTo(90, 98);
+    ctx.lineTo(106, 114);
+    ctx.lineTo(122, 104);
     ctx.strokeStyle = '#111d36';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 6.5;
     ctx.stroke();
-    drawGloss(ctx, 62, 48, 16, 8, 0.35, -0.25);
+    drawGloss(ctx, 58, 44, 20, 9, 0.35, -0.25);
   },
 
   dragon_kids(ctx) {
-    ellipse(ctx, 42, 44, 12, 22, -0.45);
-    fillStroke(ctx, '#e8a825', '#1c1428', 6.5);
-    ellipse(ctx, 118, 44, 12, 22, 0.45);
-    fillStroke(ctx, '#e8a825', '#1c1428', 6.5);
-    ellipse(ctx, 80, 88, 52, 46);
-    fillStroke(ctx, '#fae03c', '#1c1428', 8);
-    drawEye(ctx, 62, 76, 11, 11, 1, 1, 5.5, '#1d8f75');
-    drawEye(ctx, 98, 76, 11, 11, -1, 1, 5.5, '#1d8f75');
-    ellipse(ctx, 80, 108, 30, 18);
-    fillStroke(ctx, '#2aa37d', '#1c1428', 5);
-    drawGloss(ctx, 60, 54, 18, 9, 0.42, -0.25);
+    ellipse(ctx, 36, 40, 15, 26, -0.45);
+    fillStroke(ctx, '#e8a825', '#221628', 6.5);
+    ellipse(ctx, 124, 40, 15, 26, 0.45);
+    fillStroke(ctx, '#e8a825', '#221628', 6.5);
+    ellipse(ctx, 80, 90, 64, 56);
+    fillStroke(ctx, '#fae03c', '#221628', 7.2);
+    drawEye(ctx, 58, 76, 13.5, 13.5, 1.5, 1, 6.5, '#1d8f75');
+    drawEye(ctx, 102, 76, 13.5, 13.5, -1.5, 1, 6.5, '#1d8f75');
+    ellipse(ctx, 80, 116, 36, 22);
+    fillStroke(ctx, '#2aa37d', '#221628', 5.5);
+    drawGloss(ctx, 58, 52, 22, 10, 0.45, -0.25);
   },
 
   gamegon(ctx) {
-    ellipse(ctx, 38, 44, 12, 22, -0.35);
-    fillStroke(ctx, '#f5a623', '#1c1428', 6);
-    ellipse(ctx, 122, 44, 12, 22, 0.35);
-    fillStroke(ctx, '#f5a623', '#1c1428', 6);
-    ellipse(ctx, 80, 88, 52, 46);
-    fillStroke(ctx, '#2b7ed8', '#1c1428', 8);
-    ellipse(ctx, 80, 108, 36, 22);
-    fillStroke(ctx, '#f2c14e', '#1c1428', 5.5);
-    drawEye(ctx, 62, 74, 10, 10, 1, 0, 5);
-    drawEye(ctx, 98, 74, 10, 10, -1, 0, 5);
+    ellipse(ctx, 32, 42, 15, 26, -0.35);
+    fillStroke(ctx, '#f5a623', '#221628', 6.2);
+    ellipse(ctx, 128, 42, 15, 26, 0.35);
+    fillStroke(ctx, '#f5a623', '#221628', 6.2);
+    ellipse(ctx, 80, 90, 64, 56);
+    fillStroke(ctx, '#2b7ed8', '#221628', 7.2);
+    ellipse(ctx, 80, 116, 44, 26);
+    fillStroke(ctx, '#f2c14e', '#221628', 6);
+    drawEye(ctx, 58, 74, 12.5, 12.5, 1, 0, 6);
+    drawEye(ctx, 102, 74, 12.5, 12.5, -1, 0, 6);
   },
 
   petit_arnon(ctx) {
-    ellipse(ctx, 80, 84, 54, 50);
-    fillStroke(ctx, '#f57da0', '#1c1428', 8);
-    // 頭上ピンク冠
+    ellipse(ctx, 80, 86, 65, 59);
+    fillStroke(ctx, '#f57da0', '#221628', 7.2);
     ctx.beginPath();
-    ctx.moveTo(58, 36);
-    ctx.lineTo(80, 14);
-    ctx.lineTo(102, 36);
+    ctx.moveTo(52, 34);
+    ctx.lineTo(80, 8);
+    ctx.lineTo(108, 34);
     ctx.closePath();
-    fillStroke(ctx, '#ff4d84', '#1c1428', 6);
-    ellipse(ctx, 80, 96, 36, 30);
+    fillStroke(ctx, '#ff4d84', '#221628', 6.2);
+    ellipse(ctx, 80, 100, 44, 36);
     ctx.fillStyle = '#ffe6a3';
     ctx.fill();
-    drawEye(ctx, 64, 86, 9, 10, 1, 0, 4.8);
-    drawEye(ctx, 96, 86, 9, 10, -1, 0, 4.8);
-    ellipse(ctx, 80, 102, 8, 6);
-    fillStroke(ctx, '#ff5c8a', '#1c1428', 3.5);
-    drawGloss(ctx, 60, 52, 16, 8, 0.4, -0.25);
+    drawEye(ctx, 60, 88, 11.5, 12.5, 1.5, 0, 5.8);
+    drawEye(ctx, 100, 88, 11.5, 12.5, -1.5, 0, 5.8);
+    ellipse(ctx, 80, 108, 10, 7.5);
+    fillStroke(ctx, '#ff5c8a', '#221628', 4);
+    drawGloss(ctx, 56, 48, 20, 9, 0.42, -0.25);
   },
 
   priznyan(ctx) {
     ctx.beginPath();
-    ctx.moveTo(32, 62);
-    ctx.lineTo(28, 22);
-    ctx.lineTo(64, 42);
+    ctx.moveTo(22, 62);
+    ctx.lineTo(18, 14);
+    ctx.lineTo(62, 38);
     ctx.closePath();
-    fillStroke(ctx, '#3b5ba8', '#1c1428', 6.5);
+    fillStroke(ctx, '#3b5ba8', '#221628', 6.8);
     ctx.beginPath();
-    ctx.moveTo(128, 62);
-    ctx.lineTo(132, 22);
-    ctx.lineTo(96, 42);
+    ctx.moveTo(138, 62);
+    ctx.lineTo(142, 14);
+    ctx.lineTo(98, 38);
     ctx.closePath();
-    fillStroke(ctx, '#3b5ba8', '#1c1428', 6.5);
-    ellipse(ctx, 80, 88, 52, 46);
-    fillStroke(ctx, '#f2f5fc', '#1c1428', 8);
-    ellipse(ctx, 56, 80, 16, 15);
+    fillStroke(ctx, '#3b5ba8', '#221628', 6.8);
+    ellipse(ctx, 80, 90, 64, 56);
+    fillStroke(ctx, '#f2f5fc', '#221628', 7.2);
+    ellipse(ctx, 52, 82, 20, 18);
     ctx.fillStyle = '#3b5ba8';
     ctx.fill();
-    ellipse(ctx, 104, 80, 16, 15);
+    ellipse(ctx, 108, 82, 20, 18);
     ctx.fillStyle = '#3b5ba8';
     ctx.fill();
-    drawEye(ctx, 58, 80, 9, 9, 1, 0, 4.5);
-    drawEye(ctx, 102, 80, 9, 9, -1, 0, 4.5);
-    ellipse(ctx, 80, 104, 10, 7);
-    fillStroke(ctx, '#ff7b24', '#1c1428', 4);
+    drawEye(ctx, 54, 82, 11, 11, 1.5, 0, 5.2);
+    drawEye(ctx, 106, 82, 11, 11, -1.5, 0, 5.2);
+    ellipse(ctx, 80, 110, 12.5, 8.5);
+    fillStroke(ctx, '#ff7b24', '#221628', 4.5);
   },
 
   obake_kinoko(ctx) {
-    // 傘
     ctx.beginPath();
-    ctx.moveTo(22, 84);
-    ctx.bezierCurveTo(20, 26, 140, 26, 138, 84);
+    ctx.moveTo(12, 86);
+    ctx.bezierCurveTo(10, 16, 150, 16, 148, 86);
     ctx.closePath();
-    fillStroke(ctx, '#d9482e', '#1c1428', 8);
-    ellipse(ctx, 58, 50, 12, 9);
+    fillStroke(ctx, '#db452b', '#221628', 7.2);
+    ellipse(ctx, 54, 46, 15, 11);
     ctx.fillStyle = '#fff5d6';
     ctx.fill();
-    ellipse(ctx, 104, 52, 10, 8);
+    ellipse(ctx, 108, 50, 13, 10);
     ctx.fill();
-    // 軸顔
-    rr(ctx, 44, 78, 72, 58, 26);
-    fillStroke(ctx, '#f7ecc9', '#1c1428', 7);
-    drawEye(ctx, 66, 98, 9, 9, 0, 0, 4.5);
-    drawEye(ctx, 94, 98, 9, 9, 0, 0, 4.5);
+    rr(ctx, 36, 80, 88, 68, 30);
+    fillStroke(ctx, '#f7ecc9', '#221628', 7);
+    drawEye(ctx, 62, 104, 11.5, 11.5, 0, 0, 5.5);
+    drawEye(ctx, 98, 104, 11.5, 11.5, 0, 0, 5.5);
     ctx.beginPath();
-    ctx.moveTo(72, 114);
-    ctx.lineTo(88, 114);
-    ctx.lineTo(80, 128);
+    ctx.moveTo(70, 122);
+    ctx.lineTo(90, 122);
+    ctx.lineTo(80, 140);
     ctx.closePath();
-    fillStroke(ctx, '#ef3444', '#1c1428', 4);
+    fillStroke(ctx, '#ef3444', '#221628', 4.5);
   },
 
   chimera(ctx) {
-    // 紫の翼襟
-    ellipse(ctx, 80, 108, 52, 28);
-    fillStroke(ctx, '#7b32c4', '#1c1428', 7);
-    // 白い頭
-    ellipse(ctx, 80, 78, 48, 44);
-    fillStroke(ctx, '#f5f6fa', '#1c1428', 8);
-    // 大きなくちばし
+    ellipse(ctx, 80, 114, 62, 34);
+    fillStroke(ctx, '#7d30c9', '#221628', 7);
+    ellipse(ctx, 80, 78, 58, 52);
+    fillStroke(ctx, '#f5f6fa', '#221628', 7.2);
     ctx.beginPath();
-    ctx.moveTo(78, 74);
-    ctx.bezierCurveTo(126, 66, 138, 92, 122, 114);
-    ctx.lineTo(80, 106);
+    ctx.moveTo(76, 72);
+    ctx.bezierCurveTo(136, 62, 150, 96, 132, 122);
+    ctx.lineTo(80, 112);
     ctx.closePath();
-    fillStroke(ctx, '#ffcb2b', '#1c1428', 6);
-    drawEye(ctx, 66, 68, 10, 9, 2, 1, 4.8);
-    drawGloss(ctx, 56, 48, 16, 8, 0.45, -0.3);
+    fillStroke(ctx, '#ffcb2b', '#221628', 6.5);
+    drawEye(ctx, 62, 66, 12.5, 11, 2.5, 1, 5.8);
+    drawGloss(ctx, 52, 42, 20, 9, 0.48, -0.3);
   },
 
   samayou_yoroi(ctx) {
-    // オレンジ羽飾り
-    ellipse(ctx, 102, 34, 14, 18, 0.4);
-    fillStroke(ctx, '#f59e0b', '#1c1428', 6);
-    // 水色兜
-    ellipse(ctx, 80, 86, 52, 48);
-    fillStroke(ctx, '#7aa5d6', '#1c1428', 8);
-    // バイザー開口
+    ellipse(ctx, 106, 28, 16, 22, 0.4);
+    fillStroke(ctx, '#f59e0b', '#221628', 6.2);
+    ellipse(ctx, 80, 88, 64, 58);
+    fillStroke(ctx, '#7aa5d6', '#221628', 7.2);
     ctx.beginPath();
-    ctx.moveTo(42, 76);
-    ctx.lineTo(118, 76);
-    ctx.quadraticCurveTo(110, 116, 80, 118);
-    ctx.quadraticCurveTo(50, 116, 42, 76);
+    ctx.moveTo(34, 78);
+    ctx.lineTo(126, 78);
+    ctx.quadraticCurveTo(116, 126, 80, 130);
+    ctx.quadraticCurveTo(44, 126, 34, 78);
     ctx.closePath();
-    fillStroke(ctx, '#1e2436', '#1c1428', 5);
-    ctx.strokeStyle = '#9ac0eb';
-    ctx.lineWidth = 4;
+    fillStroke(ctx, '#1e2436', '#221628', 5.2);
+    ctx.strokeStyle = '#a0c5ed';
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.moveTo(64, 78);
-    ctx.lineTo(64, 114);
-    ctx.moveTo(96, 78);
-    ctx.lineTo(96, 114);
+    ctx.moveTo(60, 80);
+    ctx.lineTo(60, 124);
+    ctx.moveTo(100, 80);
+    ctx.lineTo(100, 124);
     ctx.stroke();
-    drawGloss(ctx, 58, 52, 18, 8, 0.45, -0.35);
+    drawGloss(ctx, 54, 48, 22, 9, 0.46, -0.35);
   },
 
   lilliput(ctx) {
-    // 茶色フード
-    ellipse(ctx, 80, 84, 54, 50);
-    fillStroke(ctx, '#8f5f30', '#1c1428', 8);
-    // 緑の顔
-    ellipse(ctx, 80, 94, 38, 34);
-    fillStroke(ctx, '#368a32', '#1c1428', 5.5);
-    drawEye(ctx, 64, 86, 9, 8, 1, 0, 4.5, '#ffe033');
-    drawEye(ctx, 96, 86, 9, 8, -1, 0, 4.5, '#ffe033');
+    ellipse(ctx, 80, 84, 65, 60);
+    fillStroke(ctx, '#8f5f30', '#221628', 7.2);
+    ellipse(ctx, 80, 98, 46, 40);
+    fillStroke(ctx, '#368a32', '#221628', 6);
+    drawEye(ctx, 62, 88, 11.5, 10, 1.5, 0, 5.4, '#ffe033');
+    drawEye(ctx, 98, 88, 11.5, 10, -1.5, 0, 5.4, '#ffe033');
     ctx.beginPath();
-    ctx.moveTo(58, 108);
-    ctx.quadraticCurveTo(80, 120, 102, 108);
-    ctx.strokeStyle = '#1c1428';
-    ctx.lineWidth = 4.5;
+    ctx.moveTo(52, 114);
+    ctx.quadraticCurveTo(80, 130, 108, 114);
+    ctx.strokeStyle = '#221628';
+    ctx.lineWidth = 5;
     ctx.stroke();
-    drawGloss(ctx, 60, 48, 16, 8, 0.25, -0.25);
+    drawGloss(ctx, 56, 44, 20, 9, 0.28, -0.25);
   },
 
   ghost(ctx) {
-    // 紫帽子
     ctx.beginPath();
-    ctx.moveTo(28, 66);
-    ctx.quadraticCurveTo(80, 20, 132, 66);
+    ctx.moveTo(16, 66);
+    ctx.quadraticCurveTo(80, 10, 144, 66);
     ctx.closePath();
-    fillStroke(ctx, '#a84488', '#1c1428', 7);
-    // 黄色い幽霊体
-    ellipse(ctx, 80, 92, 50, 44);
-    fillStroke(ctx, '#ffd429', '#1c1428', 8);
-    drawEye(ctx, 62, 82, 11, 12, 0, 0, 5.2);
-    drawEye(ctx, 98, 82, 11, 12, 0, 0, 5.2);
-    // 赤い舌
+    fillStroke(ctx, '#a84488', '#221628', 7.2);
+    ellipse(ctx, 80, 96, 62, 52);
+    fillStroke(ctx, '#ffd429', '#221628', 7.2);
+    drawEye(ctx, 58, 84, 13.5, 14.5, 0, 0, 6.4);
+    drawEye(ctx, 102, 84, 13.5, 14.5, 0, 0, 6.4);
     ctx.beginPath();
-    ctx.moveTo(64, 100);
-    ctx.lineTo(96, 100);
-    ctx.quadraticCurveTo(92, 126, 80, 126);
-    ctx.quadraticCurveTo(68, 126, 64, 100);
+    ctx.moveTo(60, 106);
+    ctx.lineTo(100, 106);
+    ctx.quadraticCurveTo(96, 138, 80, 138);
+    ctx.quadraticCurveTo(64, 138, 60, 106);
     ctx.closePath();
-    fillStroke(ctx, '#ef3444', '#1c1428', 5);
-    drawGloss(ctx, 56, 62, 14, 7, 0.35, -0.2);
+    fillStroke(ctx, '#ef3444', '#221628', 5.5);
+    drawGloss(ctx, 52, 62, 18, 8, 0.36, -0.2);
   },
 };
 
@@ -3463,26 +3517,21 @@ function getSpriteDataURL(id) {
 }
 
 /**
- * けしボムオーバーレイ描画
- * - area: ドカンとけしボム（青紫の光球）
- * - all: ねこそぎけしボム（ピンク8角スターフラワー）
- * - wide: 5x5広範囲ボム（黄金シアン光球）
- * - diag: 斜め一列ボム（エメラルドクロス光球）
- * - fan: 上方放射ボム（炎ファン光球）
+ * けしボム背面描画（モンスターの顔を100%隠さないクリスタル台座／オーラ）
  */
-function drawBombOverlay(ctx, cx, cy, cellSize, bombType, timeSec) {
-  const pulse = 1 + Math.sin(timeSec * 7.5) * 0.08;
+function drawBombBack(ctx, cx, cy, cellSize, bombType, timeSec) {
+  const pulse = 1 + Math.sin(timeSec * 7.5) * 0.06;
   ctx.save();
   ctx.translate(cx, cy);
 
   if (bombType === 'all') {
-    // ねこそぎけしボム（ピンク8角クリスタルスター）
-    const outer = cellSize * 0.50 * pulse;
-    const inner = cellSize * 0.33 * pulse;
+    // ねこそぎけしボム：背面に大きく輝くピンク8角クリスタルスターフラワー
+    const outer = cellSize * 0.56 * pulse;
+    const inner = cellSize * 0.41 * pulse;
     ctx.save();
-    ctx.rotate(timeSec * 0.9);
-    ctx.shadowColor = '#ff4eb8';
-    ctx.shadowBlur = 14;
+    ctx.rotate(timeSec * 0.55);
+    ctx.shadowColor = '#ff3eb5';
+    ctx.shadowBlur = 16;
     ctx.beginPath();
     const spikes = 8;
     for (let i = 0; i < spikes * 2; i++) {
@@ -3492,49 +3541,83 @@ function drawBombOverlay(ctx, cx, cy, cellSize, bombType, timeSec) {
       else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
     }
     ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 88, 184, 0.52)';
+    const pg = ctx.createRadialGradient(0, 0, inner * 0.4, 0, 0, outer);
+    pg.addColorStop(0, '#ffd6f0');
+    pg.addColorStop(0.55, '#ff47b8');
+    pg.addColorStop(1, '#c40e7c');
+    ctx.fillStyle = pg;
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = '#ffd1ec';
+    ctx.strokeStyle = '#ffffff';
     ctx.stroke();
     ctx.restore();
-
-    // 輝く内縁リング
-    ctx.beginPath();
-    ctx.arc(0, 0, cellSize * 0.30 * pulse, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
   } else {
-    // ドカンとけしボム系
     let aura = '#7b5cff';
-    let rim = '#d8d0ff';
-    let fill = 'rgba(92, 68, 224, 0.36)';
+    if (bombType === 'wide') aura = '#38e8ff';
+    else if (bombType === 'diag') aura = '#38ff9e';
+    else if (bombType === 'fan') aura = '#ff8c28';
+
+    ctx.shadowColor = aura;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(0, 0, cellSize * 0.47 * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(120, 96, 255, 0.25)';
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+/**
+ * けしボム前面オーバーレイ描画（中のモンスターがくっきり見える中空フレーム＆火花）
+ */
+function drawBombOverlay(ctx, cx, cy, cellSize, bombType, timeSec) {
+  const pulse = 1 + Math.sin(timeSec * 7.5) * 0.06;
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  if (bombType === 'all') {
+    // 顔の上を塗らず、外周に繊細な光リングと斜め4点のきらめきだけを描く
+    ctx.beginPath();
+    ctx.arc(0, 0, cellSize * 0.42 * pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 224, 245, 0.92)';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    const r = cellSize * 0.46 * pulse;
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2 + timeSec * 0.55;
+      const sx = Math.cos(a) * r;
+      const sy = Math.sin(a) * r;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(sx, sy, cellSize * (0.048 + Math.abs(Math.sin(timeSec * 10 + i)) * 0.025), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    let aura = '#7b5cff';
+    let rim = '#e2dcff';
     if (bombType === 'wide') {
       aura = '#38e8ff';
       rim = '#fff299';
-      fill = 'rgba(42, 188, 255, 0.34)';
     } else if (bombType === 'diag') {
       aura = '#38ff9e';
       rim = '#d4ffe8';
-      fill = 'rgba(34, 214, 130, 0.34)';
     } else if (bombType === 'fan') {
       aura = '#ff8c28';
       rim = '#fff0a8';
-      fill = 'rgba(255, 118, 30, 0.36)';
     }
 
     ctx.shadowColor = aura;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.arc(0, 0, cellSize * 0.44 * pulse, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
+    ctx.arc(0, 0, cellSize * 0.46 * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(130, 110, 255, 0.14)';
     ctx.fill();
     ctx.lineWidth = 3;
     ctx.strokeStyle = rim;
     ctx.stroke();
 
-    // 特殊ボムの方向インジケータ
     ctx.shadowBlur = 0;
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2.5;
@@ -3557,18 +3640,17 @@ function drawBombOverlay(ctx, cx, cy, cellSize, bombType, timeSec) {
       ctx.stroke();
     } else if (bombType === 'wide') {
       ctx.beginPath();
-      ctx.arc(0, 0, cellSize * 0.50 * pulse, 0, Math.PI * 2);
+      ctx.arc(0, 0, cellSize * 0.52 * pulse, 0, Math.PI * 2);
       ctx.setLineDash([5, 4]);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // 導火線の火花
-    const sx = cellSize * 0.28;
+    const sx = cellSize * 0.30;
     const sy = -cellSize * 0.36;
     ctx.fillStyle = '#fff599';
     ctx.beginPath();
-    ctx.arc(sx, sy, cellSize * (0.09 + Math.abs(Math.sin(timeSec * 14)) * 0.05), 0, Math.PI * 2);
+    ctx.arc(sx, sy, cellSize * (0.085 + Math.abs(Math.sin(timeSec * 14)) * 0.045), 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -3579,14 +3661,13 @@ function drawBombOverlay(ctx, cx, cy, cellSize, bombType, timeSec) {
  * ドラポンカプセル（黄金のガチャ玉）
  */
 function drawCapsule(ctx, cx, cy, size, timeSec) {
-  const r = size * 0.42;
+  const r = size * 0.43;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(Math.sin(timeSec * 3.5) * 0.08);
   ctx.shadowColor = '#ffd94a';
   ctx.shadowBlur = 14;
 
-  // 下半分
   const bg = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
   bg.addColorStop(0, '#fff7a8');
   bg.addColorStop(0.55, '#f2b824');
@@ -3599,7 +3680,6 @@ function drawCapsule(ctx, cx, cy, size, timeSec) {
   ctx.strokeStyle = '#3b2400';
   ctx.stroke();
 
-  // 中央ベルト
   ctx.beginPath();
   ctx.moveTo(-r, 0);
   ctx.lineTo(r, 0);
@@ -3613,7 +3693,6 @@ function drawCapsule(ctx, cx, cy, size, timeSec) {
   ctx.lineWidth = 3.5;
   ctx.stroke();
 
-  // ハイライト
   drawGloss(ctx, -r * 0.3, -r * 0.35, r * 0.28, r * 0.16, 0.72, -0.5);
   ctx.restore();
 }
@@ -3625,8 +3704,8 @@ function drawCapsule(ctx, cx, cy, size, timeSec) {
 
 const GRID = 7;
 const FEVER_TARGET_ORBS = 18;
-const CLEAR_DURATION = 0.20;
-const GRAVITY = 4200; // px/s^2 (参考論理サイズ基準)
+const CLEAR_DURATION = 0.11;
+const GRAVITY = 10800; // px/s^2 (動画準拠のキビキビ高速落下)
 const MAX_RANK = 9;
 // ランクが上がるほど急激に減少スピードが上昇（Rank 9は最大かつ極めて速く減少）
 const RANK_DECAY_RATES = [
@@ -3699,6 +3778,11 @@ class DorakeshiEngine {
     this.countdownTimer = 0;
     this.lastCountdownInt = 4;
     this.timeUpTimer = 0;
+    this.bombOrderSeq = 0;
+    this.lastBonusTimer = 0;
+    this.lastBonusActive = false;
+    this.lastBonusElapsed = 0;
+    this.lastBonusDoneTimer = 0;
 
     this.score = 0;
     this.rank = 1;
@@ -3749,9 +3833,24 @@ class DorakeshiEngine {
 
     // オフスクリーン背景パターンキャッシュ
     this._diamondPattern = null;
+    this._connectGlowCanvas = this._buildConnectGlowCanvas();
 
     this._bindEvents();
     this.resize();
+  }
+
+  _buildConnectGlowCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 160;
+    c.height = 160;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(80, 80, 14, 80, 80, 78);
+    rg.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+    rg.addColorStop(0.58, 'rgba(255, 255, 255, 0.56)');
+    rg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, 160, 160);
+    return c;
   }
 
   _createStars(count) {
@@ -3804,11 +3903,11 @@ class DorakeshiEngine {
     this.canvas.height = Math.round(h * dpr);
 
     // 7x7盤面と上下HUDを美しく収めるレスポンシブ配置
-    const headerReserve = clamp(h * 0.215, 148, 215);
-    const footerReserve = clamp(h * 0.165, 118, 165);
-    const maxBoardW = w - 20;
+    const headerReserve = clamp(h * 0.205, 142, 205);
+    const footerReserve = clamp(h * 0.155, 114, 158);
+    const maxBoardW = w - 12;
     const maxBoardH = h - headerReserve - footerReserve;
-    this.boardSize = Math.floor(Math.min(maxBoardW, maxBoardH, 460));
+    this.boardSize = Math.floor(Math.min(maxBoardW, maxBoardH, 468));
     this.cellSize = this.boardSize / GRID;
     this.boardX = Math.floor((w - this.boardSize) / 2);
     this.boardY = Math.floor(headerReserve + (maxBoardH - this.boardSize) / 2);
@@ -3918,6 +4017,11 @@ class DorakeshiEngine {
     this.phase = 'countdown';
     this.countdownTimer = 2.0; // 3 -> 2 -> 1
     this.lastCountdownInt = 4;
+    this.bombOrderSeq = 0;
+    this.lastBonusTimer = 0;
+    this.lastBonusActive = false;
+    this.lastBonusElapsed = 0;
+    this.lastBonusDoneTimer = 0;
 
     this.stop();
     this.lastFrameTime = performance.now();
@@ -3957,10 +4061,11 @@ class DorakeshiEngine {
         this.grid[r][c] = {
           id,
           bombType: null,
+          bombOrder: 0,
           isCapsule: false,
           state: 'falling',
-          y: targetY - this.boardSize - (GRID - r) * this.cellSize * 0.65 - Math.random() * 24,
-          vy: 140 + Math.random() * 120,
+          y: targetY - this.boardSize * 0.72 - (GRID - r) * this.cellSize * 0.35 - Math.random() * 16,
+          vy: 680 + Math.random() * 140,
           clearTimer: 0,
           scale: 1,
           alpha: 1,
@@ -4322,8 +4427,9 @@ class DorakeshiEngine {
       this._spawnBurstParticles(cx, cy, getMonster(monsterId).baseColor, count >= 8 ? 8 : 5);
 
       if (spawnBombType && r === lastCoord.r && c === lastCoord.c) {
-        // 最終セルをボムへ昇格
+        // 最終セルをボムへ昇格（生成順を記録してタイムアップ後にFIFO爆破）
         cell.bombType = spawnBombType;
+        cell.bombOrder = ++this.bombOrderSeq;
         cell.state = 'idle';
         cell.scale = 1.35;
         cell.alpha = 1;
@@ -4388,6 +4494,7 @@ class DorakeshiEngine {
     const bombType = origin.bombType;
     const bombId = origin.id;
     origin.bombType = null;
+    origin.bombOrder = 0;
     this.bombsUsed++;
 
     const targets = new Set();
@@ -4495,7 +4602,7 @@ class DorakeshiEngine {
       totalScore += Math.round(this.rank * 100 * mult);
       clearedCount++;
 
-      if (!this.isFever && cell.id === this.myId) {
+      if (this.phase === 'playing' && !this.isFever && cell.id === this.myId) {
         this._spawnFeverOrb(cx, cy);
       }
 
@@ -4790,11 +4897,66 @@ class DorakeshiEngine {
     // タイムアップ演出
     if (this.phase === 'timeup') {
       this.timeUpTimer -= dt;
+      for (let i = this.pendingBombs.length - 1; i >= 0; i--) {
+        this.pendingBombs[i].delay -= dt;
+        if (this.pendingBombs[i].delay <= 0) {
+          const b = this.pendingBombs.splice(i, 1)[0];
+          this._detonateBomb(b.r, b.c);
+        }
+      }
       this._updateEffects(dt);
       this._updateCellsAndGravity(dt);
       if (this.timeUpTimer <= 0) {
+        const hasBombs = this._hasRemainingBombs();
+        if (hasBombs || this._isBoardBusy()) {
+          this.phase = 'lastbonus';
+          this.lastBonusActive = hasBombs;
+          this.lastBonusTimer = 0.22;
+          this.lastBonusDoneTimer = 0.55;
+          this.lastBonusElapsed = 0;
+        } else {
+          this.phase = 'ended';
+          this._finishGame();
+        }
+      }
+      return;
+    }
+
+    // ラストボーナス：残ったボムを作成が早い順に順次爆破
+    if (this.phase === 'lastbonus') {
+      this.lastBonusElapsed += dt;
+      for (let i = this.pendingBombs.length - 1; i >= 0; i--) {
+        this.pendingBombs[i].delay -= dt;
+        if (this.pendingBombs[i].delay <= 0) {
+          const b = this.pendingBombs.splice(i, 1)[0];
+          this._detonateBomb(b.r, b.c);
+        }
+      }
+      this._updateCellsAndGravity(dt);
+      this._updateEffects(dt);
+
+      if (this.lastBonusElapsed >= 14) {
         this.phase = 'ended';
         this._finishGame();
+        return;
+      }
+
+      if (!this._isBoardBusy()) {
+        const oldest = this._findOldestBomb();
+        if (oldest) {
+          this.lastBonusActive = true;
+          this.lastBonusTimer -= dt;
+          if (this.lastBonusTimer <= 0) {
+            this._detonateBomb(oldest.r, oldest.c);
+            this.lastBonusTimer = 0.36;
+          }
+        } else {
+          this.lastBonusDoneTimer -= dt;
+          if (this.lastBonusDoneTimer <= 0) {
+            this.phase = 'ended';
+            this._finishGame();
+          }
+        }
       }
       return;
     }
@@ -4803,7 +4965,7 @@ class DorakeshiEngine {
     this.timeLeft = Math.max(0, this.timeLeft - dt);
     if (this.timeLeft <= 0) {
       this.phase = 'timeup';
-      this.timeUpTimer = 1.35;
+      this.timeUpTimer = 0.95;
       this.chain = [];
       this.activePointerId = null;
       this.pointerPos = null;
@@ -4910,7 +5072,7 @@ class DorakeshiEngine {
               this.grid[r][c] = null;
               if (cell.state === 'idle') {
                 cell.state = 'falling';
-                cell.vy = Math.max(cell.vy || 0, 80);
+                cell.vy = Math.max(cell.vy || 0, 420);
               }
             }
             writeRow--;
@@ -4921,10 +5083,11 @@ class DorakeshiEngine {
           this.grid[r][c] = {
             id: this._randomPieceId(),
             bombType: null,
+            bombOrder: 0,
             isCapsule: false,
             state: 'falling',
-            y: this.boardY - spawnIdx * this.cellSize * 0.95,
-            vy: 160,
+            y: this.boardY - spawnIdx * this.cellSize * 0.85,
+            vy: 560,
             clearTimer: 0,
             scale: 1,
             alpha: 1,
@@ -4992,6 +5155,84 @@ class DorakeshiEngine {
       p.life += dt;
       if (p.life >= p.maxLife) this.popups.splice(i, 1);
     }
+  }
+
+  _hasRemainingBombs() {
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = this.grid[r]?.[c];
+        if (cell && cell.bombType) return true;
+      }
+    }
+    return false;
+  }
+
+  _findOldestBomb() {
+    let best = null;
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = this.grid[r]?.[c];
+        if (!cell || !cell.bombType || cell.state !== 'idle') continue;
+        const ord = cell.bombOrder > 0 ? cell.bombOrder : Number.MAX_SAFE_INTEGER;
+        if (!best || ord < best.bombOrder) {
+          best = { r, c, bombOrder: ord };
+        }
+      }
+    }
+    return best;
+  }
+
+  _isBoardBusy() {
+    if (this.pendingBombs.length > 0) return true;
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const cell = this.grid[r]?.[c];
+        if (!cell || cell.state !== 'idle') return true;
+      }
+    }
+    return false;
+  }
+
+  _getConnectableSets() {
+    const direct = new Set();
+    const reachable = new Set();
+    if (this.phase !== 'playing' || this.chain.length === 0) {
+      return { direct, reachable };
+    }
+    const head = this.chain[this.chain.length - 1];
+    const headCell = this.grid[head.r]?.[head.c];
+    if (!headCell || headCell.state !== 'idle' || headCell.isCapsule || headCell.bombType) {
+      return { direct, reachable };
+    }
+
+    const targetId = headCell.id;
+    const inChain = new Set(this.chain.map((p) => `${p.r},${p.c}`));
+    const visited = new Set(inChain);
+    const queue = [{ r: head.r, c: head.c, dist: 0 }];
+
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = cur.r + dr;
+          const nc = cur.c + dc;
+          if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+          const key = `${nr},${nc}`;
+          if (visited.has(key)) continue;
+          const cell = this.grid[nr]?.[nc];
+          if (!cell || cell.state !== 'idle' || cell.isCapsule || cell.bombType) continue;
+          if (cell.id !== targetId) continue;
+
+          visited.add(key);
+          if (cur.dist === 0) direct.add(key);
+          else reachable.add(key);
+          queue.push({ r: nr, c: nc, dist: cur.dist + 1 });
+        }
+      }
+    }
+
+    return { direct, reachable };
   }
 
   _finishGame() {
@@ -5331,9 +5572,10 @@ class DorakeshiEngine {
       }
     }
 
-    // なぞり中セル集合（強調用）
+    // なぞり中セル集合 & つなげられる同種セル（白発光ガイド用）
     const chainSet = new Set(this.chain.map((p) => `${p.r},${p.c}`));
-    const drawSize = this.cellSize * 0.94;
+    const { direct: directConnect, reachable: reachableConnect } = this._getConnectableSets();
+    const drawSize = this.cellSize * 1.02;
 
     // ドラけし描画
     for (let r = 0; r < GRID; r++) {
@@ -5341,17 +5583,28 @@ class DorakeshiEngine {
         const cell = this.grid[r]?.[c];
         if (!cell) continue;
 
+        const key = `${r},${c}`;
         const cx = this._colToX(c);
         const cy = cell.state === 'idle' ? this._rowToY(r) : cell.y;
-        const selected = chainSet.has(`${r},${c}`);
+        const selected = chainSet.has(key);
+        const isDirect = !selected && directConnect.has(key);
+        const isReachable = !selected && !isDirect && reachableConnect.has(key);
         const bounceScaleX = 1 + cell.bounce * 0.8;
         const bounceScaleY = 1 - cell.bounce * 0.7;
-        const selScale = selected ? 1.1 : 1.0;
+        const selScale = selected ? 1.08 : 1.0;
 
         ctx.save();
         ctx.translate(cx, cy);
         ctx.globalAlpha = cell.alpha ?? 1;
         ctx.scale(cell.scale * selScale * bounceScaleX, cell.scale * selScale * bounceScaleY);
+
+        if (isDirect || isReachable) {
+          ctx.save();
+          ctx.globalAlpha *= isDirect ? 0.60 : 0.36;
+          const gs = drawSize * 1.18;
+          ctx.drawImage(this._connectGlowCanvas, -gs / 2, -gs / 2, gs, gs);
+          ctx.restore();
+        }
 
         if (selected) {
           // 選択中発光バックライト
@@ -5362,12 +5615,35 @@ class DorakeshiEngine {
 
         if (cell.isCapsule) {
           drawCapsule(ctx, 0, 0, drawSize, this.elapsed);
+        } else if (cell.bombType) {
+          // ボム背景を先に描き、モンスターの顔がハッキリ見えるように重ねる
+          drawBombBack(ctx, 0, 0, drawSize, cell.bombType, this.elapsed);
+          const sprite = getSpriteCanvas(cell.id);
+          const mSize = cell.bombType === 'all' ? drawSize * 0.84 : drawSize * 0.94;
+          ctx.drawImage(sprite, -mSize / 2, -mSize / 2, mSize, mSize);
+          drawBombOverlay(ctx, 0, 0, drawSize, cell.bombType, this.elapsed);
         } else {
           const sprite = getSpriteCanvas(cell.id);
           ctx.drawImage(sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
-          if (cell.bombType) {
-            drawBombOverlay(ctx, 0, 0, drawSize, cell.bombType, this.elapsed);
-          }
+        }
+
+        // つなげられるモンスターを軽く白く光らせる
+        if (isDirect || isReachable) {
+          ctx.save();
+          ctx.globalAlpha *= isDirect ? 0.28 : 0.16;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, drawSize * 0.43, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.strokeStyle = isDirect ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.36)';
+          ctx.lineWidth = isDirect ? 2.6 : 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, drawSize * 0.45, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
         }
         ctx.restore();
       }
@@ -5639,7 +5915,7 @@ class DorakeshiEngine {
     } else if (this.phase === 'timeup') {
       ctx.save();
       ctx.translate(cx, cy);
-      const pop = easeOutBack(Math.min(1, (1.35 - this.timeUpTimer) / 0.25));
+      const pop = easeOutBack(Math.min(1, (0.95 - this.timeUpTimer) / 0.25));
       ctx.scale(pop, pop);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -5653,6 +5929,31 @@ class DorakeshiEngine {
       tg.addColorStop(1, '#68d4ff');
       ctx.fillStyle = tg;
       ctx.fillText('タイムアップ!', 0, 0);
+      ctx.restore();
+    } else if (this.phase === 'lastbonus' && this.lastBonusActive) {
+      ctx.save();
+      const by = this.boardY + 28;
+      ctx.beginPath();
+      ctx.roundRect(cx - 106, by - 18, 212, 36, 18);
+      const bg = ctx.createLinearGradient(cx - 106, by, cx + 106, by);
+      bg.addColorStop(0, 'rgba(220, 38, 128, 0.92)');
+      bg.addColorStop(0.5, 'rgba(255, 166, 38, 0.94)');
+      bg.addColorStop(1, 'rgba(220, 38, 128, 0.92)');
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fff5b8';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '900 18px "Hiragino Kaku Gothic ProN", "Arial Black", sans-serif';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#3d1020';
+      ctx.lineJoin = 'round';
+      ctx.strokeText('ラストボーナス!', cx, by + 1);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('ラストボーナス!', cx, by + 1);
       ctx.restore();
     }
   }
