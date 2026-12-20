@@ -3704,20 +3704,20 @@ function drawCapsule(ctx, cx, cy, size, timeSec) {
 
 const GRID = 7;
 const FEVER_TARGET_ORBS = 18;
-const CLEAR_DURATION = 0.11;
-const GRAVITY = 10800; // px/s^2 (動画準拠のキビキビ高速落下)
+const CLEAR_DURATION = 0.125;
+const GRAVITY = 8500; // px/s^2 (ちょうどよいキビキビ落下速度)
 const MAX_RANK = 9;
 // ランクが上がるほど急激に減少スピードが上昇（Rank 9は最大かつ極めて速く減少）
 const RANK_DECAY_RATES = [
-  0.055, // Rank 1
-  0.080, // Rank 2
-  0.115, // Rank 3
-  0.160, // Rank 4
-  0.220, // Rank 5
-  0.300, // Rank 6
-  0.410, // Rank 7
-  0.560, // Rank 8
-  0.840, // Rank 9 (MAX)
+  0.050, // Rank 1
+  0.070, // Rank 2
+  0.095, // Rank 3
+  0.125, // Rank 4
+  0.165, // Rank 5
+  0.210, // Rank 6
+  0.265, // Rank 7
+  0.330, // Rank 8
+  0.410, // Rank 9 (MAX)
 ];
 
 const RANK_COLORS = [
@@ -4064,8 +4064,8 @@ class DorakeshiEngine {
           bombOrder: 0,
           isCapsule: false,
           state: 'falling',
-          y: targetY - this.boardSize * 0.72 - (GRID - r) * this.cellSize * 0.35 - Math.random() * 16,
-          vy: 680 + Math.random() * 140,
+          y: targetY - this.boardSize * 0.78 - (GRID - r) * this.cellSize * 0.42 - Math.random() * 18,
+          vy: 500 + Math.random() * 120,
           clearTimer: 0,
           scale: 1,
           alpha: 1,
@@ -4418,8 +4418,8 @@ class DorakeshiEngine {
         adjacentSet.add(`${r + dr},${c + dc}`);
       }
 
-      // フィーバーオーブ発射（マイドラけし消去時）
-      if (!this.isFever && monsterId === this.myId) {
+      // フィーバーオーブ発射（マイドラけし消去時・タイムアップ後の確定チェーンでは発射しない）
+      if (this.timeLeft > 0 && !this.isFever && monsterId === this.myId) {
         this._spawnFeverOrb(cx, cy);
       }
 
@@ -4755,17 +4755,6 @@ class DorakeshiEngine {
     this.feverCharge = 0;
     sound.playFeverStart();
 
-    this.popups.push({
-      x: this.w / 2,
-      y: this.boardY + this.boardSize * 0.42,
-      text: 'FEVER!!',
-      sub: this.myMonster.name + ' スキル発動',
-      color: '#ffffff',
-      life: 0,
-      maxLife: 1.15,
-      scale: 1.45,
-      kind: 'fever',
-    });
     this.shockwaves.push({
       x: this.feverCenter.x,
       y: this.feverCenter.y,
@@ -4908,21 +4897,16 @@ class DorakeshiEngine {
       this._updateCellsAndGravity(dt);
       if (this.timeUpTimer <= 0) {
         const hasBombs = this._hasRemainingBombs();
-        if (hasBombs || this._isBoardBusy()) {
-          this.phase = 'lastbonus';
-          this.lastBonusActive = hasBombs;
-          this.lastBonusTimer = 0.22;
-          this.lastBonusDoneTimer = 0.55;
-          this.lastBonusElapsed = 0;
-        } else {
-          this.phase = 'ended';
-          this._finishGame();
-        }
+        this.phase = 'lastbonus';
+        this.lastBonusActive = hasBombs;
+        this.lastBonusTimer = hasBombs ? 0.28 : 0;
+        this.lastBonusDoneTimer = hasBombs ? 2.2 : 1.6;
+        this.lastBonusElapsed = 0;
       }
       return;
     }
 
-    // ラストボーナス：残ったボムを作成が早い順に順次爆破
+    // ラストボーナス：残ったボムを作成が早い順に順次爆破 → 数秒の余韻後にリザルトへ
     if (this.phase === 'lastbonus') {
       this.lastBonusElapsed += dt;
       for (let i = this.pendingBombs.length - 1; i >= 0; i--) {
@@ -4935,7 +4919,7 @@ class DorakeshiEngine {
       this._updateCellsAndGravity(dt);
       this._updateEffects(dt);
 
-      if (this.lastBonusElapsed >= 14) {
+      if (this.lastBonusElapsed >= 18) {
         this.phase = 'ended';
         this._finishGame();
         return;
@@ -4948,10 +4932,13 @@ class DorakeshiEngine {
           this.lastBonusTimer -= dt;
           if (this.lastBonusTimer <= 0) {
             this._detonateBomb(oldest.r, oldest.c);
-            this.lastBonusTimer = 0.36;
+            this.lastBonusTimer = 0.32;
           }
         } else {
           this.lastBonusDoneTimer -= dt;
+          if (this.lastBonusDoneTimer <= 1.65) {
+            this.lastBonusActive = false;
+          }
           if (this.lastBonusDoneTimer <= 0) {
             this.phase = 'ended';
             this._finishGame();
@@ -4964,11 +4951,17 @@ class DorakeshiEngine {
     // ===== playing =====
     this.timeLeft = Math.max(0, this.timeLeft - dt);
     if (this.timeLeft <= 0) {
-      this.phase = 'timeup';
-      this.timeUpTimer = 0.95;
+      // タイムアップ時点で2こ以上つながっていた分はキャンセルせず確定処理（ボム生成→ラストボーナス爆破にも対応）
+      const finalChain = this.chain.length >= 2 ? this.chain.slice() : null;
       this.chain = [];
       this.activePointerId = null;
       this.pointerPos = null;
+      this.lastBombTier = 0;
+      if (finalChain) {
+        this._resolveChain(finalChain);
+      }
+      this.phase = 'timeup';
+      this.timeUpTimer = 1.25;
       sound.playTimeUp();
       return;
     }
@@ -5054,7 +5047,7 @@ class DorakeshiEngine {
             cell.scale = 1;
           }
           if (cell.bounce > 0.01) {
-            cell.bounce *= Math.max(0, 1 - dt * 16);
+            cell.bounce *= Math.max(0, 1 - dt * 18);
           }
         }
       }
@@ -5072,7 +5065,7 @@ class DorakeshiEngine {
               this.grid[r][c] = null;
               if (cell.state === 'idle') {
                 cell.state = 'falling';
-                cell.vy = Math.max(cell.vy || 0, 420);
+                cell.vy = Math.max(cell.vy || 0, 320);
               }
             }
             writeRow--;
@@ -5086,8 +5079,8 @@ class DorakeshiEngine {
             bombOrder: 0,
             isCapsule: false,
             state: 'falling',
-            y: this.boardY - spawnIdx * this.cellSize * 0.85,
-            vy: 560,
+            y: this.boardY - spawnIdx * this.cellSize * 0.88,
+            vy: 420,
             clearTimer: 0,
             scale: 1,
             alpha: 1,
@@ -5110,7 +5103,7 @@ class DorakeshiEngine {
           cell.y = targetY;
           cell.vy = 0;
           cell.state = 'idle';
-          cell.bounce = 0.14;
+          cell.bounce = 0.12;
         }
       }
     }
@@ -5280,6 +5273,7 @@ class DorakeshiEngine {
     this._renderTraceLine(ctx);
     this._renderEffects(ctx);
     this._renderFooter(ctx);
+    this._renderUrgentEdgeGlow(ctx);
     this._renderOverlays(ctx);
 
     ctx.restore();
@@ -5888,6 +5882,50 @@ class DorakeshiEngine {
     }
   }
 
+  _renderUrgentEdgeGlow(ctx) {
+    if (this.phase !== 'playing' || this.timeLeft <= 0 || this.timeLeft > 5.0) return;
+    const frac = this.timeLeft % 1;
+    const pulse = 0.28 + 0.72 * Math.pow(Math.sin(frac * Math.PI), 2);
+    const urgency = 0.75 + 0.25 * (1 - this.timeLeft / 5);
+    const alpha = 0.54 * pulse * urgency;
+    const edge = Math.round(Math.min(this.w, this.h) * 0.14);
+
+    ctx.save();
+    // 上端
+    let g = ctx.createLinearGradient(0, 0, 0, edge);
+    g.addColorStop(0, `rgba(255, 28, 52, ${alpha})`);
+    g.addColorStop(1, 'rgba(255, 28, 52, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, this.w, edge);
+
+    // 下端
+    g = ctx.createLinearGradient(0, this.h, 0, this.h - edge);
+    g.addColorStop(0, `rgba(255, 28, 52, ${alpha})`);
+    g.addColorStop(1, 'rgba(255, 28, 52, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, this.h - edge, this.w, edge);
+
+    // 左端
+    g = ctx.createLinearGradient(0, 0, edge, 0);
+    g.addColorStop(0, `rgba(255, 28, 52, ${alpha})`);
+    g.addColorStop(1, 'rgba(255, 28, 52, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, edge, this.h);
+
+    // 右端
+    g = ctx.createLinearGradient(this.w, 0, this.w - edge, 0);
+    g.addColorStop(0, `rgba(255, 28, 52, ${alpha})`);
+    g.addColorStop(1, 'rgba(255, 28, 52, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(this.w - edge, 0, edge, this.h);
+
+    // 細い内縁グロー枠
+    ctx.strokeStyle = `rgba(255, 68, 88, ${alpha * 0.9})`;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, this.w - 6, this.h - 6);
+    ctx.restore();
+  }
+
   _renderOverlays(ctx) {
     const cx = this.boardX + this.boardSize / 2;
     const cy = this.boardY + this.boardSize / 2;
@@ -5915,7 +5953,7 @@ class DorakeshiEngine {
     } else if (this.phase === 'timeup') {
       ctx.save();
       ctx.translate(cx, cy);
-      const pop = easeOutBack(Math.min(1, (0.95 - this.timeUpTimer) / 0.25));
+      const pop = easeOutBack(Math.min(1, (1.25 - this.timeUpTimer) / 0.25));
       ctx.scale(pop, pop);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -5930,31 +5968,41 @@ class DorakeshiEngine {
       ctx.fillStyle = tg;
       ctx.fillText('タイムアップ!', 0, 0);
       ctx.restore();
-    } else if (this.phase === 'lastbonus' && this.lastBonusActive) {
-      ctx.save();
-      const by = this.boardY + 28;
-      ctx.beginPath();
-      ctx.roundRect(cx - 106, by - 18, 212, 36, 18);
-      const bg = ctx.createLinearGradient(cx - 106, by, cx + 106, by);
-      bg.addColorStop(0, 'rgba(220, 38, 128, 0.92)');
-      bg.addColorStop(0.5, 'rgba(255, 166, 38, 0.94)');
-      bg.addColorStop(1, 'rgba(220, 38, 128, 0.92)');
-      ctx.fillStyle = bg;
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#fff5b8';
-      ctx.stroke();
+    } else if (this.phase === 'lastbonus') {
+      if (this.lastBonusActive) {
+        ctx.save();
+        const by = this.boardY + 28;
+        ctx.beginPath();
+        ctx.roundRect(cx - 106, by - 18, 212, 36, 18);
+        const bg = ctx.createLinearGradient(cx - 106, by, cx + 106, by);
+        bg.addColorStop(0, 'rgba(220, 38, 128, 0.92)');
+        bg.addColorStop(0.5, 'rgba(255, 166, 38, 0.94)');
+        bg.addColorStop(1, 'rgba(220, 38, 128, 0.92)');
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#fff5b8';
+        ctx.stroke();
 
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '900 18px "Hiragino Kaku Gothic ProN", "Arial Black", sans-serif';
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = '#3d1020';
-      ctx.lineJoin = 'round';
-      ctx.strokeText('ラストボーナス!', cx, by + 1);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText('ラストボーナス!', cx, by + 1);
-      ctx.restore();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 18px "Hiragino Kaku Gothic ProN", "Arial Black", sans-serif';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#3d1020';
+        ctx.lineJoin = 'round';
+        ctx.strokeText('ラストボーナス!', cx, by + 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('ラストボーナス!', cx, by + 1);
+        ctx.restore();
+      }
+      // リザルト画面へ移る直前のやわらかなフェードアウト
+      if (!this._hasRemainingBombs() && !this._isBoardBusy() && this.lastBonusDoneTimer < 0.38) {
+        const fade = clamp(1 - this.lastBonusDoneTimer / 0.38, 0, 1);
+        ctx.save();
+        ctx.fillStyle = `rgba(12, 6, 16, ${fade * 0.72})`;
+        ctx.fillRect(0, 0, this.w, this.h);
+        ctx.restore();
+      }
     }
   }
 }
